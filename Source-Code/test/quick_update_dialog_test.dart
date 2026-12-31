@@ -5,15 +5,15 @@ import 'package:trackiva/models/tracker_record.dart';
 import 'package:trackiva/widgets/quick_update_dialog.dart';
 
 TrackerRecord _sampleRecord() => TrackerRecord(
-      id: 'rec-1',
-      title: 'Review access checklist',
-      category: 'Rights',
-      description: 'Check shared folders.',
-      status: TrackerRecordStatus.notStarted,
-      priority: TrackerRecordPriority.medium,
-      createdAt: DateTime(2026, 12, 28, 9),
-      updatedAt: DateTime(2026, 12, 28, 9),
-    );
+  id: 'rec-1',
+  title: 'Review access checklist',
+  category: 'Rights',
+  description: 'Check shared folders.',
+  status: TrackerRecordStatus.notStarted,
+  priority: TrackerRecordPriority.medium,
+  createdAt: DateTime(2026, 12, 28, 9),
+  updatedAt: DateTime(2026, 12, 28, 9),
+);
 
 void _useLargeSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1000, 1400);
@@ -27,55 +27,69 @@ Future<void> _openQuickUpdate(
   TrackerRecord record,
   void Function(TrackerRecord?) onResult,
 ) async {
-  await tester.pumpWidget(MaterialApp(
-    home: Scaffold(
-      body: Builder(
-        builder: (context) => Center(
-          child: FilledButton(
-            onPressed: () async {
-              onResult(await showQuickUpdateRecordDialog(context, record: record));
-            },
-            child: const Text('Open update'),
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => Center(
+            child: FilledButton(
+              onPressed: () async {
+                onResult(
+                  await showQuickUpdateRecordDialog(context, record: record),
+                );
+              },
+              child: const Text('Open update'),
+            ),
           ),
         ),
       ),
     ),
-  ));
+  );
   await tester.tap(find.text('Open update'));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('quick update changes status and logs a timestamped progress note', (tester) async {
-    _useLargeSurface(tester);
-    TrackerRecord? result;
-    await _openQuickUpdate(tester, _sampleRecord(), (value) => result = value);
+  testWidgets(
+    'quick update changes status and logs a timestamped progress note',
+    (tester) async {
+      _useLargeSurface(tester);
+      TrackerRecord? result;
+      await _openQuickUpdate(
+        tester,
+        _sampleRecord(),
+        (value) => result = value,
+      );
 
-    expect(find.text('Quick Update'), findsOneWidget);
-    expect(find.byKey(const ValueKey('quick-update-dialog')), findsOneWidget);
+      expect(find.text('Quick Update'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quick-update-dialog')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('quick-update-status')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('In Progress').last);
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('quick-update-note')),
-      'Started reviewing the checklist.',
-    );
-    await tester.tap(find.byKey(const ValueKey('quick-update-save')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('quick-update-status')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('In Progress').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('quick-update-note')),
+        'Started reviewing the checklist.',
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-update-save')));
+      await tester.pumpAndSettle();
 
-    expect(result, isNotNull);
-    expect(result!.status, TrackerRecordStatus.inProgress);
-    expect(result!.updateHistory, hasLength(2));
-    expect(result!.updateHistory.first.note, 'Status changed from Not Started to In Progress');
-    expect(result!.updateHistory.last.note, 'Started reviewing the checklist.');
-    expect(result!.updateHistory.first.createdAt, result!.updatedAt);
-    expect(result!.updateHistory.last.createdAt, result!.updatedAt);
-    expect(result!.updatedAt.isAfter(DateTime(2026, 12, 28, 9)), isTrue);
-  });
+      expect(result, isNotNull);
+      expect(result!.status, TrackerRecordStatus.inProgress);
+      expect(result!.updateHistory, hasLength(1));
+      final entry = result!.updateHistory.single;
+      expect(entry.previousStatus, TrackerRecordStatus.notStarted);
+      expect(entry.newStatus, TrackerRecordStatus.inProgress);
+      expect(entry.note, 'Started reviewing the checklist.');
+      expect(entry.createdAt, result!.updatedAt);
+      expect(result!.updatedAt.isAfter(DateTime(2026, 12, 28, 9)), isTrue);
+    },
+  );
 
-  testWidgets('a status change without a note is still automatically logged', (tester) async {
+  testWidgets('a status change without a note is still automatically logged', (
+    tester,
+  ) async {
     _useLargeSurface(tester);
     TrackerRecord? result;
     await _openQuickUpdate(tester, _sampleRecord(), (value) => result = value);
@@ -90,10 +104,15 @@ void main() {
     expect(result, isNotNull);
     expect(result!.status, TrackerRecordStatus.completed);
     expect(result!.updateHistory, hasLength(1));
-    expect(result!.updateHistory.single.note, 'Status changed from Not Started to Completed');
+    final entry = result!.updateHistory.single;
+    expect(entry.previousStatus, TrackerRecordStatus.notStarted);
+    expect(entry.newStatus, TrackerRecordStatus.completed);
+    expect(entry.note, isEmpty);
   });
 
-  testWidgets('quick update requires a status change or a progress note', (tester) async {
+  testWidgets('quick update requires a status change or a progress note', (
+    tester,
+  ) async {
     _useLargeSurface(tester);
     TrackerRecord? result;
     await _openQuickUpdate(tester, _sampleRecord(), (value) => result = value);
@@ -101,7 +120,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quick-update-save')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Choose a new status or add a progress note'), findsOneWidget);
+    expect(
+      find.text('Choose a new status or add a progress note'),
+      findsOneWidget,
+    );
     expect(result, isNull);
   });
 }
