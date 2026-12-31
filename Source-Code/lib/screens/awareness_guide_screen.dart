@@ -30,6 +30,21 @@ class AwarenessGuideScreen extends StatelessWidget {
     ),
   ];
 
+  static const _definitions = [
+    (
+      title: 'Awareness tracker',
+      body: 'A simple place to record what you are working on, its current status, and what may need attention.',
+    ),
+    (
+      title: 'Tracker record',
+      body: 'One item in your tracker. In Trackiva, a record has a name, project, due date, priority, and status.',
+    ),
+    (
+      title: 'Status summary',
+      body: 'A snapshot of work that is to do, in progress, or completed, with progress grouped by project.',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -38,6 +53,21 @@ class AwarenessGuideScreen extends StatelessWidget {
       const SizedBox(height: 5),
       Text('Small, thoughtful habits can make your plans easier to follow.', style: TextStyle(color: colors.onSurfaceVariant)),
       const SizedBox(height: 22),
+      Text('Key definitions', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 10),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth > 760 ? 3 : 1;
+        final width = (constraints.maxWidth - (columns - 1) * 14) / columns;
+        return Wrap(spacing: 14, runSpacing: 14, children: _definitions.map((definition) => SizedBox(
+          width: width,
+          child: Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(definition.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 7),
+            Text(definition.body, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
+          ]))),
+        )).toList());
+      }),
+      const SizedBox(height: 20),
       Card(
         color: colors.primaryContainer,
         child: Padding(

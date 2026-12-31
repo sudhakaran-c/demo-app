@@ -14,5 +14,8 @@ void main() {
     expect(find.text('Awareness Guide'), findsOneWidget);
     expect(find.text('My Tracker'), findsOneWidget);
     expect(find.text('Status Summary'), findsOneWidget);
+    expect(find.text('Welcome to Trackiva'), findsOneWidget);
+    expect(find.text('Create your first tracker record'), findsOneWidget);
+    expect(find.text('Explore key definitions'), findsOneWidget);
   });
 }

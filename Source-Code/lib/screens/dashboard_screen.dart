@@ -4,37 +4,25 @@ import '../models/task.dart';
 import '../widgets/task_tile.dart';
 
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.tasks, required this.onStatusChanged, required this.onAddTask});
+  const DashboardScreen({super.key, required this.tasks, required this.onStatusChanged, required this.onAddTask, required this.onExploreDefinitions});
 
   final List<TrackivaTask> tasks;
   final ValueChanged<TrackivaTask> onStatusChanged;
   final VoidCallback onAddTask;
+  final VoidCallback onExploreDefinitions;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final completed = tasks.where((task) => task.status == TaskStatus.done).length;
     final openTasks = tasks.where((task) => task.status != TaskStatus.done).toList();
-    final today = DateTime.now();
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 26, 24, 36),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Good ${today.hour < 12 ? 'morning' : today.hour < 18 ? 'afternoon' : 'evening'} 👋',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 5),
-                Text('Here’s what’s happening with your work today.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
-              ]),
-            ),
-            FilledButton.icon(onPressed: onAddTask, icon: const Icon(Icons.add), label: const Text('New task')),
-          ],
-        ),
+        _WelcomeHero(onCreateRecord: onAddTask, onExploreDefinitions: onExploreDefinitions),
         const SizedBox(height: 26),
+        Text('Your tracker at a glance', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
         LayoutBuilder(builder: (context, constraints) {
           final columns = constraints.maxWidth > 760 ? 4 : constraints.maxWidth > 450 ? 2 : 1;
           final cards = [
@@ -79,6 +67,63 @@ class DashboardScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+class _WelcomeHero extends StatelessWidget {
+  const _WelcomeHero({required this.onCreateRecord, required this.onExploreDefinitions});
+
+  final VoidCallback onCreateRecord;
+  final VoidCallback onExploreDefinitions;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF315B48), Color(0xFF648C72)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.explore_outlined, color: Colors.white),
+          ),
+          const SizedBox(height: 17),
+          Text('Welcome to Trackiva', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: const Text(
+              'An awareness tracker helps you notice what is on your plate, how each item is progressing, and what needs attention next. Trackiva turns those records into a clear view of your priorities and progress.',
+              style: TextStyle(color: Colors.white, height: 1.55),
+            ),
+          ),
+          const SizedBox(height: 20),
+          LayoutBuilder(builder: (context, constraints) {
+            final createButton = FilledButton.icon(
+              onPressed: onCreateRecord,
+              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF315B48)),
+              icon: const Icon(Icons.add),
+              label: const Text('Create your first tracker record'),
+            );
+            final definitionsButton = OutlinedButton.icon(
+              onPressed: onExploreDefinitions,
+              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70)),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: const Text('Explore key definitions'),
+            );
+            if (constraints.maxWidth < 590) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                createButton,
+                const SizedBox(height: 9),
+                definitionsButton,
+              ]);
+            }
+            return Wrap(spacing: 10, runSpacing: 10, children: [createButton, definitionsButton]);
+          }),
+        ]),
+      );
 }
 
 class _StatCard extends StatelessWidget {

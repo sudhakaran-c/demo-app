@@ -49,14 +49,14 @@ class _TrackivaAppState extends State<TrackivaApp> {
     _saveTasks();
   }
 
-  Future<void> _addTask() async {
+  Future<void> _addTask({bool firstRecord = false}) async {
     final titleController = TextEditingController();
     final projectController = TextEditingController(text: 'Website redesign');
     final formKey = GlobalKey<FormState>();
     final result = await showDialog<TrackivaTask>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Create a task'),
+        title: Text(firstRecord ? 'Create your first tracker record' : 'Create a task'),
         content: Form(
           key: formKey,
           child: SizedBox(
@@ -65,7 +65,7 @@ class _TrackivaAppState extends State<TrackivaApp> {
               TextFormField(
                 controller: titleController,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Task name', hintText: 'What needs to get done?'),
+                decoration: InputDecoration(labelText: firstRecord ? 'What would you like to track?' : 'Task name', hintText: 'What needs to get done?'),
                 validator: (value) => value == null || value.trim().isEmpty ? 'Enter a task name' : null,
               ),
               const SizedBox(height: 12),
@@ -85,7 +85,7 @@ class _TrackivaAppState extends State<TrackivaApp> {
                 dueDate: DateTime.now().add(const Duration(days: 1)),
               ));
             },
-            child: const Text('Create task'),
+            child: Text(firstRecord ? 'Create record' : 'Create task'),
           ),
         ],
       ),
@@ -93,7 +93,10 @@ class _TrackivaAppState extends State<TrackivaApp> {
     titleController.dispose();
     projectController.dispose();
     if (result != null && mounted) {
-      setState(() => _tasks = [result, ..._tasks]);
+      setState(() {
+        _tasks = [result, ..._tasks];
+        if (firstRecord) _selectedIndex = 2;
+      });
       await _saveTasks();
     }
   }
@@ -107,9 +110,14 @@ class _TrackivaAppState extends State<TrackivaApp> {
         home: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 920;
           final pages = [
-            DashboardScreen(tasks: _tasks, onStatusChanged: _updateTask, onAddTask: _addTask),
+            DashboardScreen(
+              tasks: _tasks,
+              onStatusChanged: _updateTask,
+              onAddTask: () => _addTask(firstRecord: true),
+              onExploreDefinitions: () => _selectDestination(1),
+            ),
             const AwarenessGuideScreen(),
-            TasksScreen(tasks: _tasks, onStatusChanged: _updateTask, onAddTask: _addTask),
+            TasksScreen(tasks: _tasks, onStatusChanged: _updateTask, onAddTask: () => _addTask()),
             StatusSummaryScreen(tasks: _tasks),
           ];
           final body = _loading
