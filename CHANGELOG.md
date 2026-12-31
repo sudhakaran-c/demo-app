@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [42a1b32] - 2026-12-31 12:22:01 IST
+
+- **Progression**: `9edfbcf` --> `42a1b32`
+- **Old Commit Hash**: `9edfbcf`
+- **New Commit Hash**: `42a1b32`
+- **Timestamp (IST)**: `2026-12-31 12:22:01 IST`
+- **Commit Message**: `feat: Added step-by-step guidance checklist`
+
+### Progression Summary
+Added two step-by-step Guidance walkthroughs covering first-record setup and regular tracker review.
+Users can check off eight actionable steps, with completion state saved locally through SharedPreferences.
+Extended the awareness resource model and JSON Schema to describe checklist steps.
+
+### Keylogger Report
+A keylogger log file was present at setup/keylogger/Windows/logs/ during this progression.
+Per repository audit guidance, its contents were not accessed.
+No comparison between that log and this commit is reported.
+
+---
+
 ## [ecbdc91] - 2026-12-31 12:17:43 IST
 
 - **Progression**: `6c37bca` --> `ecbdc91`
