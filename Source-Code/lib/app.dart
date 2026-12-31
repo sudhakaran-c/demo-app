@@ -6,6 +6,8 @@ import 'screens/awareness_guide_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/status_summary_screen.dart';
 import 'screens/tasks_screen.dart';
+import 'services/sample_data_service.dart';
+import 'services/saved_resource_repository.dart';
 import 'services/task_repository.dart';
 import 'services/tracker_record_repository.dart';
 import 'theme/app_theme.dart';
@@ -47,11 +49,13 @@ class TrackivaApp extends StatefulWidget {
 class _TrackivaAppState extends State<TrackivaApp> {
   final _repository = TaskRepository();
   final _recordRepository = TrackerRecordRepository();
+  final _bookmarkRepository = SavedResourceRepository();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   List<TrackivaTask> _tasks = [];
   List<TrackerRecord> _records = [];
   bool _loading = true;
   int _selectedIndex = 0;
+  int _dataVersion = 0;
 
   @override
   void initState() {
@@ -74,6 +78,53 @@ class _TrackivaAppState extends State<TrackivaApp> {
   Future<void> _saveTasks() => _repository.saveTasks(_tasks);
 
   Future<void> _saveRecords() => _recordRepository.saveRecords(_records);
+
+  Future<void> _loadSampleData() async {
+    final now = DateTime.now();
+    final sampleRecords = SampleDataService.createSampleRecords(now: now);
+    final existingIds = _records.map((record) => record.id).toSet();
+    final mergedRecords = [
+      ..._records,
+      ...sampleRecords.where((record) => !existingIds.contains(record.id)),
+    ];
+    final existingBookmarks = await _bookmarkRepository.loadSavedResourceIds();
+    final mergedBookmarks = {
+      ...existingBookmarks,
+      ...SampleDataService.savedResourceIds,
+    };
+    final tasks = _tasks.isEmpty
+        ? _repository.createStarterTasks(now: now)
+        : _tasks;
+    try {
+      await _bookmarkRepository.saveResourceIds(mergedBookmarks);
+      await _recordRepository.saveRecords(mergedRecords);
+      if (_tasks.isEmpty) await _repository.saveTasks(tasks);
+    } catch (_) {
+      if (!mounted) return;
+      _messengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Sample data could not be saved. Try again.'),
+          ),
+        );
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _records = mergedRecords;
+      _tasks = tasks;
+      _dataVersion++;
+      _selectedIndex = 2;
+    });
+    _messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Sample data loaded. Explore your tracker records.'),
+        ),
+      );
+  }
 
   void _selectDestination(int index) => setState(() => _selectedIndex = index);
 
@@ -239,8 +290,9 @@ class _TrackivaAppState extends State<TrackivaApp> {
             onStatusChanged: _updateTask,
             onAddTask: () => _createRecord(firstRecord: true),
             onExploreDefinitions: () => _selectDestination(1),
+            onLoadSampleData: _loadSampleData,
           ),
-          const AwarenessGuideScreen(),
+          AwarenessGuideScreen(key: ValueKey('awareness-guide-$_dataVersion')),
           TasksScreen(
             tasks: _tasks,
             records: _records,
@@ -267,7 +319,10 @@ class _TrackivaAppState extends State<TrackivaApp> {
                 Expanded(
                   child: Column(
                     children: [
-                      _TopBar(pageTitle: _destinations[_selectedIndex].label),
+                      _TopBar(
+                        pageTitle: _destinations[_selectedIndex].label,
+                        showPageTitle: wide,
+                      ),
                       Expanded(child: body),
                     ],
                   ),
@@ -305,88 +360,96 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: 238,
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          right: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(19, 24, 16, 10),
-            child: Text(
-              'WORKSPACE',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                letterSpacing: 1.2,
-                fontWeight: FontWeight.w700,
-              ),
+    return Material(
+      color: colors.surface,
+      child: Container(
+        width: 238,
+        decoration: BoxDecoration(
+          border: Border(
+            right: BorderSide(
+              color: colors.outlineVariant.withValues(alpha: .5),
             ),
           ),
-          for (var index = 0; index < _destinations.length; index++)
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2),
-              child: ListTile(
-                dense: true,
-                selected: index == selectedIndex,
-                selectedColor: colors.onSecondaryContainer,
-                selectedTileColor: colors.secondaryContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
+              padding: const EdgeInsets.fromLTRB(19, 24, 16, 10),
+              child: Text(
+                'WORKSPACE',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
                 ),
-                leading: Icon(
-                  index == selectedIndex
-                      ? _destinations[index].selectedIcon
-                      : _destinations[index].icon,
-                  size: 20,
-                ),
-                title: Text(
-                  _destinations[index].label,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                onTap: () => onSelected(index),
               ),
             ),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.all(15),
-            child: Card(
-              color: colors.surfaceContainerLow,
-              child: const ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: Color(0xFFDCE8DF),
-                  child: Text(
-                    'A',
-                    style: TextStyle(
-                      color: Color(0xFF315C48),
-                      fontWeight: FontWeight.w700,
+            for (var index = 0; index < _destinations.length; index++)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 2,
+                ),
+                child: ListTile(
+                  dense: true,
+                  selected: index == selectedIndex,
+                  selectedColor: colors.onSecondaryContainer,
+                  selectedTileColor: colors.secondaryContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  leading: Icon(
+                    index == selectedIndex
+                        ? _destinations[index].selectedIcon
+                        : _destinations[index].icon,
+                    size: 20,
+                  ),
+                  title: Text(
+                    _destinations[index].label,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: () => onSelected(index),
+                ),
+              ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.all(15),
+              child: Card(
+                color: colors.surfaceContainerLow,
+                child: const ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Color(0xFFDCE8DF),
+                    child: Text(
+                      'A',
+                      style: TextStyle(
+                        color: Color(0xFF315C48),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                title: Text(
-                  'Alex Morgan',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  'Personal workspace',
-                  style: TextStyle(fontSize: 11),
+                  title: Text(
+                    'Alex Morgan',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    'Personal workspace',
+                    style: TextStyle(fontSize: 11),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.pageTitle});
+  const _TopBar({required this.pageTitle, required this.showPageTitle});
   final String pageTitle;
+  final bool showPageTitle;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -404,7 +467,7 @@ class _TopBar extends StatelessWidget {
       builder: (context, constraints) => Row(
         children: [
           const TrackivaBrand(compact: true),
-          if (constraints.maxWidth >= 450) ...[
+          if (showPageTitle && constraints.maxWidth >= 450) ...[
             const SizedBox(width: 18),
             Container(
               width: 1,
