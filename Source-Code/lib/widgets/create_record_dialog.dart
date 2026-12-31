@@ -2,13 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/tracker_record.dart';
 
-const trackerRecordCategories = <String>[
-  'Definitions',
-  'Rights',
-  'Responsibilities',
-  'Guidance',
-];
-
 Future<TrackerRecord?> showCreateRecordDialog(BuildContext context) =>
     showDialog<TrackerRecord>(
       context: context,

@@ -1,3 +1,10 @@
+const trackerRecordCategories = <String>[
+  'Definitions',
+  'Rights',
+  'Responsibilities',
+  'Guidance',
+];
+
 enum TrackerRecordStatus {
   notStarted('Not Started'),
   inProgress('In Progress'),
