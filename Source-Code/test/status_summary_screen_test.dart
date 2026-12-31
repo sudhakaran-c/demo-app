@@ -263,7 +263,208 @@ void main() {
       ),
       findsOneWidget,
     );
+    final briefPanel = find.byKey(
+      const ValueKey('current-status-summary-panel'),
+    );
+    expect(briefPanel, findsOneWidget);
+    expect(
+      find.descendant(
+        of: briefPanel,
+        matching: find.text('No active records right now.'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: briefPanel,
+        matching: find.text('Nothing needs attention right now.'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: briefPanel,
+        matching: find.text('No records are completed yet.'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('No records to chart yet.'), findsNWidgets(2));
     expect(find.text('No recently updated records yet.'), findsOneWidget);
   });
+
+  testWidgets(
+    'Current Status Summary brief updates dynamically with record changes',
+    (tester) async {
+      _useLargeSurface(tester);
+      final initial = [
+        _record(
+          id: 'rec-a',
+          title: 'Review access checklist',
+          category: 'Rights',
+          status: TrackerRecordStatus.inProgress,
+          updatedAt: DateTime(2026, 12, 31),
+        ),
+        _record(
+          id: 'rec-b',
+          title: 'Update privacy guidance',
+          category: 'Guidance',
+          status: TrackerRecordStatus.needsReview,
+          updatedAt: DateTime(2026, 12, 30),
+        ),
+        _record(
+          id: 'rec-c',
+          title: 'Archive old notes',
+          category: 'Definitions',
+          status: TrackerRecordStatus.completed,
+          updatedAt: DateTime(2026, 12, 29),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: StatusSummaryScreen(records: initial)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final panel = find.byKey(const ValueKey('current-status-summary-panel'));
+      final activeRow = find.byKey(const ValueKey('current-status-active'));
+      final attentionRow = find.byKey(
+        const ValueKey('current-status-attention'),
+      );
+      final completedRow = find.byKey(
+        const ValueKey('current-status-completed'),
+      );
+      expect(panel, findsOneWidget);
+      expect(find.text('Current Status Summary'), findsOneWidget);
+      expect(
+        find.descendant(of: panel, matching: find.text('Active')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('Needs attention')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('Completed')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: activeRow,
+          matching: find.textContaining('2 active records'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: activeRow,
+          matching: find.textContaining('Review access checklist'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: activeRow,
+          matching: find.textContaining('Update privacy guidance'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: attentionRow,
+          matching: find.textContaining('1 record needs attention'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: attentionRow,
+          matching: find.textContaining('Update privacy guidance'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: completedRow,
+          matching: find.textContaining('1 record is completed'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: completedRow,
+          matching: find.textContaining('Archive old notes'),
+        ),
+        findsOneWidget,
+      );
+
+      final withExtra = [
+        ...initial,
+        _record(
+          id: 'rec-d',
+          title: 'Prepare audit notes',
+          category: 'Guidance',
+          status: TrackerRecordStatus.inProgress,
+          updatedAt: DateTime(2027, 1, 1),
+        ),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: StatusSummaryScreen(records: withExtra)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: activeRow,
+          matching: find.textContaining('3 active records'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: activeRow,
+          matching: find.textContaining('Prepare audit notes'),
+        ),
+        findsOneWidget,
+      );
+
+      final reviewed = [
+        initial[0],
+        initial[1].copyWith(status: TrackerRecordStatus.completed),
+        initial[2],
+        withExtra.last,
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: StatusSummaryScreen(records: reviewed)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: attentionRow,
+          matching: find.text('Nothing needs attention right now.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: completedRow,
+          matching: find.textContaining('2 records are completed'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: completedRow,
+          matching: find.textContaining('Update privacy guidance'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 }

@@ -62,6 +62,7 @@ class StatusSummaryScreen extends StatelessWidget {
             color: recordStatusColor(status, colors),
           ),
     ];
+    final brief = _buildStatusBrief(records);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
@@ -76,6 +77,8 @@ class StatusSummaryScreen extends StatelessWidget {
           'A clear view of your tracker records and recent activity.',
           style: TextStyle(color: colors.onSurfaceVariant),
         ),
+        const SizedBox(height: 22),
+        _CurrentStatusBriefPanel(brief: brief),
         const SizedBox(height: 22),
         _TotalRecordsCard(total: total, active: active, archived: archived),
         const SizedBox(height: 22),
@@ -174,6 +177,196 @@ class StatusSummaryScreen extends StatelessWidget {
             _RecentRecordCard(record: recentlyUpdated[index]),
           ],
       ],
+    );
+  }
+}
+
+class _StatusBrief {
+  const _StatusBrief({
+    required this.active,
+    required this.needsAttention,
+    required this.completed,
+  });
+
+  final String active;
+  final String needsAttention;
+  final String completed;
+}
+
+_StatusBrief _buildStatusBrief(List<TrackerRecord> records) {
+  final activeRecords = records
+      .where(
+        (record) =>
+            !record.isArchived &&
+            record.status != TrackerRecordStatus.completed,
+      )
+      .toList(growable: false);
+  final attentionRecords = records
+      .where(
+        (record) =>
+            !record.isArchived &&
+            record.status == TrackerRecordStatus.needsReview,
+      )
+      .toList(growable: false);
+  final completedRecords = records
+      .where((record) => record.status == TrackerRecordStatus.completed)
+      .toList(growable: false);
+
+  final active = activeRecords.isEmpty
+      ? 'No active records right now.'
+      : '${activeRecords.length} active ${activeRecords.length == 1 ? 'record' : 'records'}: ${_quoteRecordTitles(activeRecords)}.';
+  final needsAttention = attentionRecords.isEmpty
+      ? 'Nothing needs attention right now.'
+      : '${attentionRecords.length} ${attentionRecords.length == 1 ? 'record needs' : 'records need'} attention: ${_quoteRecordTitles(attentionRecords)}.';
+  final completed = completedRecords.isEmpty
+      ? 'No records are completed yet.'
+      : '${completedRecords.length} ${completedRecords.length == 1 ? 'record is' : 'records are'} completed: ${_quoteRecordTitles(completedRecords)}.';
+
+  return _StatusBrief(
+    active: active,
+    needsAttention: needsAttention,
+    completed: completed,
+  );
+}
+
+String _quoteRecordTitles(List<TrackerRecord> records) {
+  final titles = [for (final record in records) '"${record.title}"'];
+  if (titles.length == 1) return titles.single;
+  if (titles.length == 2) return '${titles.first} and ${titles.last}';
+  return '${titles.sublist(0, titles.length - 1).join(', ')}, and ${titles.last}';
+}
+
+class _CurrentStatusBriefPanel extends StatelessWidget {
+  const _CurrentStatusBriefPanel({required this.brief});
+
+  final _StatusBrief brief;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      key: const ValueKey('current-status-summary-panel'),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: colors.secondaryContainer,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    Icons.auto_awesome_outlined,
+                    size: 20,
+                    color: colors.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Current Status Summary',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        'A plain-language brief generated from your tracker records.',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _BriefRow(
+              key: const ValueKey('current-status-active'),
+              icon: Icons.play_circle_outline_rounded,
+              color: const Color(0xFF4C6FB1),
+              label: 'Active',
+              sentence: brief.active,
+            ),
+            const SizedBox(height: 10),
+            _BriefRow(
+              key: const ValueKey('current-status-attention'),
+              icon: Icons.report_problem_outlined,
+              color: const Color(0xFFC07A2B),
+              label: 'Needs attention',
+              sentence: brief.needsAttention,
+            ),
+            const SizedBox(height: 10),
+            _BriefRow(
+              key: const ValueKey('current-status-completed'),
+              icon: Icons.check_circle_outline_rounded,
+              color: const Color(0xFF4E8A6B),
+              label: 'Completed',
+              sentence: brief.completed,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BriefRow extends StatelessWidget {
+  const _BriefRow({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.sentence,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String sentence;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 19, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  sentence,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
