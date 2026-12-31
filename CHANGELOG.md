@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ecbdc91] - 2026-12-31 12:17:43 IST
+
+- **Progression**: `6c37bca` --> `ecbdc91`
+- **Old Commit Hash**: `6c37bca`
+- **New Commit Hash**: `ecbdc91`
+- **Timestamp (IST)**: `2026-12-31 12:17:43 IST`
+- **Commit Message**: `feat:Created the Rights & Responsibilities comparison view`
+
+### Progression Summary
+Added a combined Rights and Responsibilities comparison view to the Awareness Guide hub.
+Used distinct green and amber badges with concise bullet summaries for each resource.
+The comparison displays side by side on wide screens and stacks on compact screens.
+
+### Keylogger Report
+A keylogger log file was present at setup/keylogger/Windows/logs/ during this progression.
+Per repository audit guidance, its contents were not accessed.
+No comparison between that log and this commit is reported.
+
+---
+
 ## [89a87bd] - 2026-12-31 12:14:40 IST
 
 - **Progression**: `4c04c3f` --> `89a87bd`
