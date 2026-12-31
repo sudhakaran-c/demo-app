@@ -4,6 +4,7 @@ import '../models/awareness_resource.dart';
 import '../models/tracker_record.dart';
 import '../services/awareness_resource_repository.dart';
 import 'edit_record_dialog.dart';
+import 'link_resources_dialog.dart';
 import 'record_badges.dart';
 
 Future<void> showTrackerRecordDetailDialog(
@@ -113,6 +114,166 @@ class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
     if (!mounted) return;
     Navigator.of(context).pop();
   }
+
+  bool _isLinkableResource(AwarenessResource resource) =>
+      resource.category != AwarenessResourceCategory.responsibilities;
+
+  List<AwarenessResource> _linkedResourcesFor(
+    List<AwarenessResource> resources,
+  ) {
+    final byId = {for (final resource in resources) resource.id: resource};
+    final linked = <AwarenessResource>[];
+    for (final id in _record.linkedResourceIds) {
+      final resource = byId[id];
+      if (resource != null && _isLinkableResource(resource)) {
+        linked.add(resource);
+      }
+    }
+    return linked;
+  }
+
+  Future<void> _manageLinkedResources() async {
+    List<AwarenessResource> resources;
+    try {
+      resources = await _resourcesFuture;
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Awareness resources could not be loaded.'),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final linkable = resources
+        .where(_isLinkableResource)
+        .toList(growable: false);
+    final selected = await showLinkResourcesDialog(
+      context,
+      resources: linkable,
+      selectedIds: _record.linkedResourceIds,
+    );
+    if (selected == null || !mounted) return;
+    final updated = _record.copyWith(
+      linkedResourceIds: selected,
+      updatedAt: DateTime.now(),
+    );
+    await widget.onRecordUpdated(updated);
+    if (!mounted) return;
+    setState(() => _record = updated);
+  }
+
+  Future<void> _showLinkedResourceDetails(AwarenessResource resource) =>
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          final colors = Theme.of(dialogContext).colorScheme;
+          return AlertDialog(
+            key: const ValueKey('linked-resource-detail-dialog'),
+            title: Text(resource.title),
+            content: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${resource.category.label} · Quick reference',
+                      style: Theme.of(dialogContext).textTheme.labelSmall
+                          ?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      resource.summary,
+                      style: Theme.of(dialogContext).textTheme.bodyMedium
+                          ?.copyWith(fontWeight: FontWeight.w600, height: 1.4),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      resource.detailedExplanation,
+                      style: Theme.of(dialogContext).textTheme.bodyMedium
+                          ?.copyWith(height: 1.45),
+                    ),
+                    if (resource.checklistSteps.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        'Checklist',
+                        style: Theme.of(dialogContext).textTheme.labelSmall
+                            ?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final step in resource.checklistSteps)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 16,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  step.text,
+                                  style: Theme.of(dialogContext)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(height: 1.4),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    if (resource.tags.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final tag in resource.tags)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                tag,
+                                style: Theme.of(dialogContext)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -290,8 +451,19 @@ class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
               else
                 _UpdateHistoryTimeline(entries: _record.updateHistory),
               const SizedBox(height: 20),
-              const _SectionTitle('Linked awareness resources'),
-              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const _SectionTitle('Linked awareness resources'),
+                  const Spacer(),
+                  TextButton.icon(
+                    key: const ValueKey('record-detail-link-resources'),
+                    onPressed: _manageLinkedResources,
+                    icon: const Icon(Icons.link_rounded, size: 18),
+                    label: const Text('Link resources'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
               FutureBuilder<List<AwarenessResource>>(
                 future: _resourcesFuture,
                 builder: (context, snapshot) {
@@ -299,7 +471,7 @@ class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
-                        'Loading linked awareness resources...',
+                        'Loading awareness resources...',
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: colors.onSurfaceVariant),
                       ),
@@ -307,28 +479,34 @@ class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
                   }
                   if (snapshot.hasError) {
                     return Text(
-                      'Linked awareness resources could not be loaded.',
+                      'Awareness resources could not be loaded.',
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: colors.onSurfaceVariant),
                     );
                   }
-                  final linked = _linkedResources(
-                    snapshot.data ?? const [],
-                    _record.category,
-                  );
+                  final linked = _linkedResourcesFor(snapshot.data ?? const []);
                   if (linked.isEmpty) {
                     return Text(
-                      'No linked awareness resources found for this category.',
+                      'No awareness resources linked yet. Attach Definitions, Rights, or Guidance items for quick context.',
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: colors.onSurfaceVariant),
                     );
                   }
-                  return Column(
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      for (var index = 0; index < linked.length; index++) ...[
-                        if (index > 0) const SizedBox(height: 8),
-                        _LinkedResourceTile(resource: linked[index]),
-                      ],
+                      for (final resource in linked)
+                        InputChip(
+                          key: ValueKey('linked-resource-${resource.id}'),
+                          avatar: Icon(
+                            _resourceCategoryIcon(resource.category),
+                            size: 17,
+                          ),
+                          label: Text(resource.title),
+                          tooltip: resource.summary,
+                          onPressed: () => _showLinkedResourceDetails(resource),
+                        ),
                     ],
                   );
                 },
@@ -644,88 +822,14 @@ class _StatusSnapshot extends StatelessWidget {
   );
 }
 
-class _LinkedResourceTile extends StatelessWidget {
-  const _LinkedResourceTile({required this.resource});
-
-  final AwarenessResource resource;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      key: ValueKey('linked-resource-${resource.id}'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: .55)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.menu_book_outlined, size: 18, color: colors.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  resource.title,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            resource.summary,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
-          ),
-          if (resource.tags.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final tag in resource.tags)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      tag,
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-List<AwarenessResource> _linkedResources(
-  List<AwarenessResource> resources,
-  String category,
-) {
-  final normalized = category.trim().toLowerCase();
-  return resources
-      .where(
-        (resource) =>
-            resource.category.name.toLowerCase() == normalized ||
-            resource.category.label.toLowerCase() == normalized,
-      )
-      .toList(growable: false);
-}
+IconData _resourceCategoryIcon(AwarenessResourceCategory category) =>
+    switch (category) {
+      AwarenessResourceCategory.definitions => Icons.menu_book_outlined,
+      AwarenessResourceCategory.rights => Icons.verified_user_outlined,
+      AwarenessResourceCategory.responsibilities =>
+        Icons.assignment_turned_in_outlined,
+      AwarenessResourceCategory.guidance => Icons.lightbulb_outline_rounded,
+    };
 
 ({TrackerRecordStatus previous, TrackerRecordStatus next})?
 _statusTransitionFor(TrackerRecordNote note) {

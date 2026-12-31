@@ -10,6 +10,15 @@ class _FakeAwarenessResourceRepository extends AwarenessResourceRepository {
   @override
   Future<List<AwarenessResource>> loadResources() async => [
     AwarenessResource(
+      id: 'definition-tracker-record',
+      category: AwarenessResourceCategory.definitions,
+      title: 'Tracker record definition',
+      summary: 'One saved item that represents a task or next step.',
+      detailedExplanation: 'Explanation',
+      tags: const ['record'],
+      lastUpdated: DateTime(2026, 1, 1),
+    ),
+    AwarenessResource(
       id: 'right-privacy-and-choice',
       category: AwarenessResourceCategory.rights,
       title: 'Privacy and choice',
@@ -45,6 +54,15 @@ class _FakeAwarenessResourceRepository extends AwarenessResourceRepository {
       tags: const ['review'],
       lastUpdated: DateTime(2026, 1, 1),
     ),
+    AwarenessResource(
+      id: 'responsibility-local-storage',
+      category: AwarenessResourceCategory.responsibilities,
+      title: 'Keep local data safe',
+      summary: 'Avoid storing sensitive details in your tracker.',
+      detailedExplanation: 'Explanation',
+      tags: const ['storage'],
+      lastUpdated: DateTime(2026, 1, 1),
+    ),
   ];
 }
 
@@ -63,6 +81,10 @@ TrackerRecord _sampleRecord() => TrackerRecord(
       note: 'Shared with review team.',
       createdAt: DateTime(2026, 12, 30, 11, 15),
     ),
+  ],
+  linkedResourceIds: const [
+    'right-privacy-and-choice',
+    'guidance-review-rhythm',
   ],
 );
 
@@ -137,9 +159,14 @@ void main() {
       expect(find.text('Shared with review team.'), findsOneWidget);
       expect(find.text('Dec 30, 2026 · 11:15 AM'), findsOneWidget);
       expect(find.text('Privacy and choice'), findsOneWidget);
-      expect(find.text('Clear information about your data'), findsOneWidget);
+      expect(find.text('Make a simple review rhythm'), findsOneWidget);
+      expect(find.text('Clear information about your data'), findsNothing);
       expect(
         find.byKey(const ValueKey('linked-resource-right-privacy-and-choice')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('linked-resource-guidance-review-rhythm')),
         findsOneWidget,
       );
       expect(updated, isNull);
@@ -200,7 +227,7 @@ void main() {
     expect(find.text('Guidance'), findsWidgets);
     expect(find.text('Low priority'), findsOneWidget);
     expect(find.text('Make a simple review rhythm'), findsOneWidget);
-    expect(find.text('Privacy and choice'), findsNothing);
+    expect(find.text('Privacy and choice'), findsOneWidget);
   });
 
   testWidgets('detail view renders a chronological update history timeline', (
@@ -322,5 +349,113 @@ void main() {
     expect(deleted?.id, 'rec-42');
     expect(find.byKey(const ValueKey('delete-record-dialog')), findsNothing);
     expect(find.byKey(const ValueKey('record-detail-dialog')), findsNothing);
+  });
+
+  testWidgets(
+    'linking resources saves selected ids and renders quick-reference chips',
+    (tester) async {
+      _useLargeSurface(tester);
+      TrackerRecord? updated;
+      final record = _sampleRecord().copyWith(linkedResourceIds: const []);
+      await _openDetail(tester, record, (record) async => updated = record);
+
+      expect(
+        find.textContaining('No awareness resources linked yet'),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('record-detail-link-resources')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('link-resources-dialog')),
+        findsOneWidget,
+      );
+      expect(find.text('Tracker record definition'), findsOneWidget);
+      expect(find.text('Privacy and choice'), findsOneWidget);
+      expect(find.text('Make a simple review rhythm'), findsOneWidget);
+      expect(find.text('Keep local data safe'), findsNothing);
+
+      await tester.tap(
+        find.byKey(const ValueKey('link-resource-definition-tracker-record')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('link-resource-right-privacy-and-choice')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('link-resources-save')));
+      await tester.pumpAndSettle();
+
+      expect(updated, isNotNull);
+      expect(updated!.linkedResourceIds, [
+        'definition-tracker-record',
+        'right-privacy-and-choice',
+      ]);
+      expect(
+        find.byKey(const ValueKey('linked-resource-definition-tracker-record')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('linked-resource-right-privacy-and-choice')),
+        findsOneWidget,
+      );
+      expect(find.text('Tracker record definition'), findsOneWidget);
+      expect(find.text('Privacy and choice'), findsOneWidget);
+
+      updated = null;
+      await tester.tap(
+        find.byKey(const ValueKey('record-detail-link-resources')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('link-resource-definition-tracker-record')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('link-resources-save')));
+      await tester.pumpAndSettle();
+
+      expect(updated!.linkedResourceIds, ['right-privacy-and-choice']);
+      expect(
+        find.byKey(const ValueKey('linked-resource-definition-tracker-record')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('linked-resource-right-privacy-and-choice')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('tapping a linked resource chip shows its quick reference', (
+    tester,
+  ) async {
+    _useLargeSurface(tester);
+    await _openDetail(tester, _sampleRecord(), (record) async {});
+
+    await tester.tap(
+      find.byKey(const ValueKey('linked-resource-guidance-review-rhythm')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('linked-resource-detail-dialog')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Check your tracker at a regular time and adjust it without over-planning.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('linked-resource-detail-dialog')),
+      findsNothing,
+    );
   });
 }

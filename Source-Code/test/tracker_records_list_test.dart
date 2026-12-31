@@ -317,11 +317,13 @@ void main() {
       createdAt: DateTime(2026, 12, 20),
       updatedAt: DateTime(2026, 12, 21),
       isArchived: true,
+      linkedResourceIds: const ['definition-tracker-record'],
     );
 
     final restored = TrackerRecord.fromJson(original.toJson());
 
     expect(restored.isArchived, isTrue);
+    expect(restored.linkedResourceIds, ['definition-tracker-record']);
     expect(restored.title, original.title);
   });
 }

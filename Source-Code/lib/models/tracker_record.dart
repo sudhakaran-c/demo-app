@@ -48,6 +48,7 @@ class TrackerRecord {
     required this.updatedAt,
     this.updateHistory = const [],
     this.isArchived = false,
+    this.linkedResourceIds = const [],
   });
 
   final String id;
@@ -60,6 +61,7 @@ class TrackerRecord {
   final DateTime updatedAt;
   final List<TrackerRecordNote> updateHistory;
   final bool isArchived;
+  final List<String> linkedResourceIds;
 
   TrackerRecord copyWith({
     String? title,
@@ -70,6 +72,7 @@ class TrackerRecord {
     DateTime? updatedAt,
     List<TrackerRecordNote>? updateHistory,
     bool? isArchived,
+    List<String>? linkedResourceIds,
   }) => TrackerRecord(
     id: id,
     title: title ?? this.title,
@@ -81,6 +84,7 @@ class TrackerRecord {
     updatedAt: updatedAt ?? this.updatedAt,
     updateHistory: updateHistory ?? this.updateHistory,
     isArchived: isArchived ?? this.isArchived,
+    linkedResourceIds: linkedResourceIds ?? this.linkedResourceIds,
   );
 
   TrackerRecord addUpdateNote({
@@ -136,6 +140,7 @@ class TrackerRecord {
     'updatedAt': updatedAt.toIso8601String(),
     'updateHistory': updateHistory.map((entry) => entry.toJson()).toList(),
     'isArchived': isArchived,
+    'linkedResourceIds': linkedResourceIds,
   };
 
   factory TrackerRecord.fromJson(Map<String, dynamic> json) => TrackerRecord(
@@ -155,6 +160,9 @@ class TrackerRecord {
         )
         .toList(growable: false),
     isArchived: json['isArchived'] as bool? ?? false,
+    linkedResourceIds: (json['linkedResourceIds'] as List<dynamic>? ?? const [])
+        .whereType<String>()
+        .toList(growable: false),
   );
 }
 
