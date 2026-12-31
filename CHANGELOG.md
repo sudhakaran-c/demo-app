@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [6020ed0] - 2026-12-31 11:59:38 IST
+
+- **Progression**: `d20e785` --> `6020ed0`
+- **Old Commit Hash**: `d20e785`
+- **New Commit Hash**: `6020ed0`
+- **Timestamp (IST)**: `2026-12-31 11:59:38 IST`
+- **Commit Message**: `feat: welcoming onboard home view created`
+
+### Progression Summary
+Added a welcome panel to Dashboard that explains how an awareness tracker helps users notice work and progress.
+Added quick starts to create a first tracker record or open the Awareness Guide definitions.
+Creating the first record now opens My Tracker, and the dashboard test and app documentation reflect the new onboarding flow.
+
+### Keylogger Report
+A keylogger log file was present at setup/keylogger/Windows/logs/ during this progression.
+Per repository audit guidance, its contents were not accessed.
+No comparison between that log and this commit is reported.
+
+---
+
 ## [2d66e95] - 2026-12-31 11:52:18 IST
 
 - **Progression**: `d1e71fa` --> `2d66e95`
