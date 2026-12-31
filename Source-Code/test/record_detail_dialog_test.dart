@@ -76,8 +76,9 @@ void _useLargeSurface(WidgetTester tester) {
 Future<void> _openDetail(
   WidgetTester tester,
   TrackerRecord record,
-  Future<void> Function(TrackerRecord) onRecordUpdated,
-) async {
+  Future<void> Function(TrackerRecord) onRecordUpdated, {
+  Future<void> Function(TrackerRecord)? onRecordDeleted,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
@@ -89,6 +90,7 @@ Future<void> _openDetail(
                   context,
                   record: record,
                   onRecordUpdated: onRecordUpdated,
+                  onRecordDeleted: onRecordDeleted,
                   resourceRepository: _FakeAwarenessResourceRepository(),
                 );
               },
@@ -255,5 +257,70 @@ void main() {
     final thirdY = tester.getTopLeft(find.text('Ready for a second look.')).dy;
     expect(firstY, lessThan(secondY));
     expect(secondY, lessThan(thirdY));
+  });
+
+  testWidgets(
+    'archive action toggles archived state and calls update callback',
+    (tester) async {
+      _useLargeSurface(tester);
+      TrackerRecord? updated;
+      await _openDetail(
+        tester,
+        _sampleRecord(),
+        (record) async => updated = record,
+      );
+
+      expect(find.text('Archived'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('record-detail-archive')));
+      await tester.pumpAndSettle();
+
+      expect(updated?.isArchived, isTrue);
+      expect(find.text('Archived'), findsOneWidget);
+      expect(find.text('Restore'), findsOneWidget);
+
+      updated = null;
+      await tester.tap(find.byKey(const ValueKey('record-detail-archive')));
+      await tester.pumpAndSettle();
+
+      expect(updated?.isArchived, isFalse);
+      expect(find.text('Archive'), findsOneWidget);
+      expect(find.text('Archived'), findsNothing);
+    },
+  );
+
+  testWidgets('delete action requires confirmation before deleting a record', (
+    tester,
+  ) async {
+    _useLargeSurface(tester);
+    TrackerRecord? deleted;
+    await _openDetail(
+      tester,
+      _sampleRecord(),
+      (record) async {},
+      onRecordDeleted: (record) async => deleted = record,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('record-detail-delete')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('delete-record-dialog')), findsOneWidget);
+    expect(find.text('Delete record?'), findsOneWidget);
+    expect(find.textContaining('permanently delete'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('delete-record-cancel')));
+    await tester.pumpAndSettle();
+
+    expect(deleted, isNull);
+    expect(find.byKey(const ValueKey('delete-record-dialog')), findsNothing);
+    expect(find.byKey(const ValueKey('record-detail-dialog')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('record-detail-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delete-record-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(deleted?.id, 'rec-42');
+    expect(find.byKey(const ValueKey('delete-record-dialog')), findsNothing);
+    expect(find.byKey(const ValueKey('record-detail-dialog')), findsNothing);
   });
 }

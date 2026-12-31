@@ -10,26 +10,64 @@ Future<void> showTrackerRecordDetailDialog(
   BuildContext context, {
   required TrackerRecord record,
   required Future<void> Function(TrackerRecord) onRecordUpdated,
+  Future<void> Function(TrackerRecord)? onRecordDeleted,
   AwarenessResourceRepository? resourceRepository,
 }) => showDialog<void>(
   context: context,
   builder: (_) => TrackerRecordDetailDialog(
     record: record,
     onRecordUpdated: onRecordUpdated,
+    onRecordDeleted: onRecordDeleted,
     resourceRepository: resourceRepository,
   ),
 );
+
+Future<bool> showDeleteRecordConfirmation(
+  BuildContext context,
+  TrackerRecord record,
+) async {
+  final colors = Theme.of(context).colorScheme;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      key: const ValueKey('delete-record-dialog'),
+      title: const Text('Delete record?'),
+      content: Text(
+        'This will permanently delete "${record.title}" and its update history. This action cannot be undone.',
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('delete-record-cancel'),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('delete-record-confirm'),
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.error,
+            foregroundColor: colors.onError,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
 
 class TrackerRecordDetailDialog extends StatefulWidget {
   const TrackerRecordDetailDialog({
     super.key,
     required this.record,
     required this.onRecordUpdated,
+    this.onRecordDeleted,
     this.resourceRepository,
   });
 
   final TrackerRecord record;
   final Future<void> Function(TrackerRecord) onRecordUpdated;
+  final Future<void> Function(TrackerRecord)? onRecordDeleted;
   final AwarenessResourceRepository? resourceRepository;
 
   @override
@@ -56,6 +94,24 @@ class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
     await widget.onRecordUpdated(updated);
     if (!mounted) return;
     setState(() => _record = updated);
+  }
+
+  Future<void> _toggleArchive() async {
+    final updated = _record.copyWith(
+      isArchived: !_record.isArchived,
+      updatedAt: DateTime.now(),
+    );
+    await widget.onRecordUpdated(updated);
+    if (!mounted) return;
+    setState(() => _record = updated);
+  }
+
+  Future<void> _deleteRecord() async {
+    final confirmed = await showDeleteRecordConfirmation(context, _record);
+    if (!confirmed || !mounted) return;
+    await widget.onRecordDeleted?.call(_record);
+    if (!mounted) return;
+    Navigator.of(context).pop();
   }
 
   @override
@@ -112,35 +168,11 @@ class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
                 ],
               ),
               const SizedBox(height: 16),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final title = Text(
-                    _record.title,
-                    key: const ValueKey('record-detail-title'),
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
-                  );
-                  final editButton = FilledButton.tonalIcon(
-                    key: const ValueKey('record-detail-edit'),
-                    onPressed: _editRecord,
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Edit record'),
-                  );
-                  if (constraints.maxWidth < 420) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [title, const SizedBox(height: 10), editButton],
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: title),
-                      const SizedBox(width: 12),
-                      editButton,
-                    ],
-                  );
-                },
+              Text(
+                _record.title,
+                key: const ValueKey('record-detail-title'),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -150,6 +182,42 @@ class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
                   RecordCategoryBadge(category: _record.category),
                   RecordStatusPill(status: _record.status),
                   _PriorityPill(priority: _record.priority),
+                  if (_record.isArchived) const _ArchivedPill(),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('record-detail-edit'),
+                    onPressed: _editRecord,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit record'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('record-detail-archive'),
+                    onPressed: _toggleArchive,
+                    icon: Icon(
+                      _record.isArchived
+                          ? Icons.unarchive_outlined
+                          : Icons.archive_outlined,
+                    ),
+                    label: Text(_record.isArchived ? 'Restore' : 'Archive'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('record-detail-delete'),
+                    onPressed: _deleteRecord,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.error,
+                      side: BorderSide(
+                        color: colors.error.withValues(alpha: .5),
+                      ),
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: const Text('Delete'),
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -316,6 +384,41 @@ class _DetailItem extends StatelessWidget {
             value,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArchivedPill extends StatelessWidget {
+  const _ArchivedPill();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.archive_outlined,
+            size: 13,
+            color: colors.onSurfaceVariant,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            'Archived',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ],
       ),

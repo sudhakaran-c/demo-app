@@ -15,10 +15,26 @@ import 'widgets/record_detail_dialog.dart';
 import 'widgets/trackiva_brand.dart';
 
 const _destinations = [
-  (label: 'Dashboard', icon: Icons.space_dashboard_outlined, selectedIcon: Icons.space_dashboard_rounded),
-  (label: 'Awareness Guide', icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book_rounded),
-  (label: 'My Tracker', icon: Icons.checklist_rounded, selectedIcon: Icons.checklist_rounded),
-  (label: 'Status Summary', icon: Icons.analytics_outlined, selectedIcon: Icons.analytics_rounded),
+  (
+    label: 'Dashboard',
+    icon: Icons.space_dashboard_outlined,
+    selectedIcon: Icons.space_dashboard_rounded,
+  ),
+  (
+    label: 'Awareness Guide',
+    icon: Icons.menu_book_outlined,
+    selectedIcon: Icons.menu_book_rounded,
+  ),
+  (
+    label: 'My Tracker',
+    icon: Icons.checklist_rounded,
+    selectedIcon: Icons.checklist_rounded,
+  ),
+  (
+    label: 'Status Summary',
+    icon: Icons.analytics_outlined,
+    selectedIcon: Icons.analytics_rounded,
+  ),
 ];
 
 class TrackivaApp extends StatefulWidget {
@@ -46,7 +62,13 @@ class _TrackivaAppState extends State<TrackivaApp> {
   Future<void> _load() async {
     final tasks = await _repository.loadTasks();
     final records = await _recordRepository.loadRecords();
-    if (mounted) setState(() { _tasks = tasks; _records = records; _loading = false; });
+    if (mounted) {
+      setState(() {
+        _tasks = tasks;
+        _records = records;
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _saveTasks() => _repository.saveTasks(_tasks);
@@ -56,7 +78,11 @@ class _TrackivaAppState extends State<TrackivaApp> {
   void _selectDestination(int index) => setState(() => _selectedIndex = index);
 
   void _updateTask(TrackivaTask updated) {
-    setState(() => _tasks = _tasks.map((task) => task.id == updated.id ? updated : task).toList());
+    setState(
+      () => _tasks = _tasks
+          .map((task) => task.id == updated.id ? updated : task)
+          .toList(),
+    );
     _saveTasks();
   }
 
@@ -71,26 +97,49 @@ class _TrackivaAppState extends State<TrackivaApp> {
     if (!mounted) return;
     _messengerKey.currentState
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Record "${record.title}" created')));
+      ..showSnackBar(
+        SnackBar(content: Text('Record "${record.title}" created')),
+      );
   }
 
-  Future<void> _openRecord(TrackerRecord record) => showTrackerRecordDetailDialog(
+  Future<void> _openRecord(TrackerRecord record) =>
+      showTrackerRecordDetailDialog(
         context,
         record: record,
         onRecordUpdated: _updateRecord,
+        onRecordDeleted: _deleteRecord,
       );
 
   Future<void> _updateRecord(TrackerRecord updated) async {
     final index = _records.indexWhere((record) => record.id == updated.id);
     if (index == -1) return;
+    final previous = _records[index];
     final records = [..._records];
     records[index] = updated;
     setState(() => _records = records);
     await _saveRecords();
     if (!mounted) return;
+    final message = previous.isArchived != updated.isArchived
+        ? 'Record "${updated.title}" ${updated.isArchived ? 'archived' : 'restored'}'
+        : 'Record "${updated.title}" updated';
     _messengerKey.currentState
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Record "${updated.title}" updated')));
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _deleteRecord(TrackerRecord record) async {
+    final index = _records.indexWhere((item) => item.id == record.id);
+    if (index == -1) return;
+    final records = [..._records];
+    records.removeAt(index);
+    setState(() => _records = records);
+    await _saveRecords();
+    if (!mounted) return;
+    _messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Record "${record.title}" deleted')),
+      );
   }
 
   Future<void> _quickUpdateRecord(TrackerRecord record) async {
@@ -106,34 +155,57 @@ class _TrackivaAppState extends State<TrackivaApp> {
     final result = await showDialog<TrackivaTask>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(firstRecord ? 'Create your first tracker record' : 'Create a task'),
+        title: Text(
+          firstRecord ? 'Create your first tracker record' : 'Create a task',
+        ),
         content: Form(
           key: formKey,
           child: SizedBox(
             width: 380,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextFormField(
-                controller: titleController,
-                autofocus: true,
-                decoration: InputDecoration(labelText: firstRecord ? 'What would you like to track?' : 'Task name', hintText: 'What needs to get done?'),
-                validator: (value) => value == null || value.trim().isEmpty ? 'Enter a task name' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(controller: projectController, decoration: const InputDecoration(labelText: 'Project')),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: titleController,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: firstRecord
+                        ? 'What would you like to track?'
+                        : 'Task name',
+                    hintText: 'What needs to get done?',
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Enter a task name'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: projectController,
+                  decoration: const InputDecoration(labelText: 'Project'),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () {
               if (!formKey.currentState!.validate()) return;
-              Navigator.pop(dialogContext, TrackivaTask(
-                id: DateTime.now().microsecondsSinceEpoch.toString(),
-                title: titleController.text.trim(),
-                project: projectController.text.trim().isEmpty ? 'Personal' : projectController.text.trim(),
-                dueDate: DateTime.now().add(const Duration(days: 1)),
-              ));
+              Navigator.pop(
+                dialogContext,
+                TrackivaTask(
+                  id: DateTime.now().microsecondsSinceEpoch.toString(),
+                  title: titleController.text.trim(),
+                  project: projectController.text.trim().isEmpty
+                      ? 'Personal'
+                      : projectController.text.trim(),
+                  dueDate: DateTime.now().add(const Duration(days: 1)),
+                ),
+              );
             },
             child: Text(firstRecord ? 'Create record' : 'Create task'),
           ),
@@ -153,58 +225,76 @@ class _TrackivaAppState extends State<TrackivaApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Trackiva',
-        debugShowCheckedModeBanner: false,
-        scaffoldMessengerKey: _messengerKey,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        home: LayoutBuilder(builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 920;
-          final pages = [
-            DashboardScreen(
-              tasks: _tasks,
-              onStatusChanged: _updateTask,
-              onAddTask: () => _createRecord(firstRecord: true),
-              onExploreDefinitions: () => _selectDestination(1),
-            ),
-            const AwarenessGuideScreen(),
-            TasksScreen(
-              tasks: _tasks,
-              records: _records,
-              onStatusChanged: _updateTask,
-              onAddTask: () => _addTask(),
-              onAddRecord: () => _createRecord(),
-              onRecordSelected: (record) => _openRecord(record),
-              onQuickUpdate: (record) => _quickUpdateRecord(record),
-            ),
-            StatusSummaryScreen(tasks: _tasks),
-          ];
-          final body = _loading
-              ? const Center(child: CircularProgressIndicator())
-              : IndexedStack(index: _selectedIndex, children: pages);
-          return Scaffold(
-            body: SafeArea(child: Row(children: [
-              if (wide) _Sidebar(selectedIndex: _selectedIndex, onSelected: _selectDestination),
-              Expanded(child: Column(children: [
-                _TopBar(pageTitle: _destinations[_selectedIndex].label),
-                Expanded(child: body),
-              ])),
-            ])),
-            bottomNavigationBar: wide
-                ? null
-                : NavigationBar(
+    title: 'Trackiva',
+    debugShowCheckedModeBanner: false,
+    scaffoldMessengerKey: _messengerKey,
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    home: LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 920;
+        final pages = [
+          DashboardScreen(
+            tasks: _tasks,
+            onStatusChanged: _updateTask,
+            onAddTask: () => _createRecord(firstRecord: true),
+            onExploreDefinitions: () => _selectDestination(1),
+          ),
+          const AwarenessGuideScreen(),
+          TasksScreen(
+            tasks: _tasks,
+            records: _records,
+            onStatusChanged: _updateTask,
+            onAddTask: () => _addTask(),
+            onAddRecord: () => _createRecord(),
+            onRecordSelected: (record) => _openRecord(record),
+            onQuickUpdate: (record) => _quickUpdateRecord(record),
+          ),
+          StatusSummaryScreen(tasks: _tasks),
+        ];
+        final body = _loading
+            ? const Center(child: CircularProgressIndicator())
+            : IndexedStack(index: _selectedIndex, children: pages);
+        return Scaffold(
+          body: SafeArea(
+            child: Row(
+              children: [
+                if (wide)
+                  _Sidebar(
                     selectedIndex: _selectedIndex,
-                    onDestinationSelected: _selectDestination,
-                    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                    destinations: _destinations.map((item) => NavigationDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
-                      label: item.label,
-                    )).toList(),
+                    onSelected: _selectDestination,
                   ),
-          );
-        }),
-      );
+                Expanded(
+                  child: Column(
+                    children: [
+                      _TopBar(pageTitle: _destinations[_selectedIndex].label),
+                      Expanded(child: body),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          bottomNavigationBar: wide
+              ? null
+              : NavigationBar(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: _selectDestination,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  destinations: _destinations
+                      .map(
+                        (item) => NavigationDestination(
+                          icon: Icon(item.icon),
+                          selectedIcon: Icon(item.selectedIcon),
+                          label: item.label,
+                        ),
+                      )
+                      .toList(),
+                ),
+        );
+      },
+    ),
+  );
 }
 
 class _Sidebar extends StatelessWidget {
@@ -217,36 +307,79 @@ class _Sidebar extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Container(
       width: 238,
-      decoration: BoxDecoration(color: colors.surface, border: Border(right: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(19, 24, 16, 10),
-          child: Text('WORKSPACE', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant, letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          right: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)),
         ),
-        for (var index = 0; index < _destinations.length; index++)
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2),
-            child: ListTile(
-              dense: true,
-              selected: index == selectedIndex,
-              selectedColor: colors.onSecondaryContainer,
-              selectedTileColor: colors.secondaryContainer,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-              leading: Icon(index == selectedIndex ? _destinations[index].selectedIcon : _destinations[index].icon, size: 20),
-              title: Text(_destinations[index].label, style: const TextStyle(fontWeight: FontWeight.w600)),
-              onTap: () => onSelected(index),
+            padding: const EdgeInsets.fromLTRB(19, 24, 16, 10),
+            child: Text(
+              'WORKSPACE',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.all(15),
-          child: Card(color: colors.surfaceContainerLow, child: const ListTile(
-            leading: CircleAvatar(backgroundColor: Color(0xFFDCE8DF), child: Text('A', style: TextStyle(color: Color(0xFF315C48), fontWeight: FontWeight.w700))),
-            title: Text('Alex Morgan', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-            subtitle: Text('Personal workspace', style: TextStyle(fontSize: 11)),
-          )),
-        ),
-      ]),
+          for (var index = 0; index < _destinations.length; index++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 2),
+              child: ListTile(
+                dense: true,
+                selected: index == selectedIndex,
+                selectedColor: colors.onSecondaryContainer,
+                selectedTileColor: colors.secondaryContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                leading: Icon(
+                  index == selectedIndex
+                      ? _destinations[index].selectedIcon
+                      : _destinations[index].icon,
+                  size: 20,
+                ),
+                title: Text(
+                  _destinations[index].label,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                onTap: () => onSelected(index),
+              ),
+            ),
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsets.all(15),
+            child: Card(
+              color: colors.surfaceContainerLow,
+              child: const ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Color(0xFFDCE8DF),
+                  child: Text(
+                    'A',
+                    style: TextStyle(
+                      color: Color(0xFF315C48),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  'Alex Morgan',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  'Personal workspace',
+                  style: TextStyle(fontSize: 11),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -257,21 +390,57 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 68,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .45)))),
-        child: LayoutBuilder(builder: (context, constraints) => Row(children: [
+    height: 68,
+    padding: const EdgeInsets.symmetric(horizontal: 22),
+    decoration: BoxDecoration(
+      border: Border(
+        bottom: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant
+              .withValues(alpha: .45),
+        ),
+      ),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
           const TrackivaBrand(compact: true),
           if (constraints.maxWidth >= 450) ...[
             const SizedBox(width: 18),
-            Container(width: 1, height: 24, color: Theme.of(context).colorScheme.outlineVariant),
+            Container(
+              width: 1,
+              height: 24,
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
             const SizedBox(width: 18),
-            Expanded(child: Text(pageTitle, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600))),
+            Expanded(
+              child: Text(
+                pageTitle,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
           ] else
             const Spacer(),
-          IconButton(tooltip: 'Notifications', onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded)),
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: () {},
+            icon: const Icon(Icons.notifications_none_rounded),
+          ),
           const SizedBox(width: 7),
-          const CircleAvatar(radius: 16, backgroundColor: Color(0xFFDCE8DF), child: Text('A', style: TextStyle(color: Color(0xFF315C48), fontSize: 12, fontWeight: FontWeight.w700))),
-        ])),
-      );
+          const CircleAvatar(
+            radius: 16,
+            backgroundColor: Color(0xFFDCE8DF),
+            child: Text(
+              'A',
+              style: TextStyle(
+                color: Color(0xFF315C48),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
