@@ -109,11 +109,29 @@
     {
       "id": "guidance-start-small",
       "category": "guidance",
-      "title": "Start with one next step",
+      "title": "Where to begin: your first tracker record",
       "summary": "Choose a small action that will make progress easier to see.",
       "detailedExplanation": "Write the action with a concrete verb, such as review, send, or schedule. Add a project and a realistic due date, then choose the priority that best reflects its current importance.",
       "tags": ["getting started", "focus", "planning"],
-      "lastUpdated": "2026-12-31"
+      "lastUpdated": "2026-12-31",
+      "checklistSteps": [
+        {
+          "id": "guidance-first-record-choose",
+          "text": "Choose one task or next step you want to keep in view."
+        },
+        {
+          "id": "guidance-first-record-name",
+          "text": "Write a short title that starts with a clear action."
+        },
+        {
+          "id": "guidance-first-record-project",
+          "text": "Add a project or area so you can find related work later."
+        },
+        {
+          "id": "guidance-first-record-save",
+          "text": "Save the record and update its status as work moves forward."
+        }
+      ]
     },
     {
       "id": "guidance-review-rhythm",
@@ -122,7 +140,25 @@
       "summary": "Check your tracker at a regular time and adjust it without over-planning.",
       "detailedExplanation": "A short daily or weekly review can help you spot completed work, overdue items, and priorities that need attention. Move unfinished work to a realistic date instead of carrying it forward without a plan.",
       "tags": ["review", "routine", "wellbeing"],
-      "lastUpdated": "2026-12-31"
+      "lastUpdated": "2026-12-31",
+      "checklistSteps": [
+        {
+          "id": "guidance-review-open",
+          "text": "Open My Tracker and look over the records you are working on."
+        },
+        {
+          "id": "guidance-review-update",
+          "text": "Mark completed work done and update anything that has changed."
+        },
+        {
+          "id": "guidance-review-adjust",
+          "text": "Move unfinished work to a realistic date and priority."
+        },
+        {
+          "id": "guidance-review-summary",
+          "text": "Check Status Summary to see your overall progress."
+        }
+      ]
     }
   ]
 }

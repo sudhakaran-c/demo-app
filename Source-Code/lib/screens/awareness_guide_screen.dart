@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/awareness_resource.dart';
+import '../services/guidance_progress_repository.dart';
 import '../services/awareness_resource_repository.dart';
 
 class AwarenessGuideScreen extends StatefulWidget {
@@ -72,6 +73,134 @@ class _AwarenessGuideScreenState extends State<AwarenessGuideScreen> {
         },
       ),
     ]);
+  }
+}
+
+class _GuidanceChecklistSection extends StatefulWidget {
+  const _GuidanceChecklistSection({required this.resources});
+  final List<AwarenessResource> resources;
+
+  @override
+  State<_GuidanceChecklistSection> createState() => _GuidanceChecklistSectionState();
+}
+
+class _GuidanceChecklistSectionState extends State<_GuidanceChecklistSection> {
+  final _repository = GuidanceProgressRepository();
+  Set<String> _completedStepIds = {};
+  bool _loading = true;
+  String? _loadError;
+  String? _saveError;
+  Future<void> _saveQueue = Future<void>.value();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    try {
+      final completed = await _repository.loadCompletedSteps();
+      if (mounted) setState(() { _completedStepIds = completed; _loading = false; _loadError = null; });
+    } catch (_) {
+      if (mounted) setState(() { _loading = false; _loadError = 'Saved checklist progress could not be loaded.'; });
+    }
+  }
+
+  void _toggleStep(String stepId, bool isComplete) {
+    final next = Set<String>.from(_completedStepIds);
+    if (isComplete) {
+      next.add(stepId);
+    } else {
+      next.remove(stepId);
+    }
+    setState(() { _completedStepIds = next; _saveError = null; });
+    final snapshot = Set<String>.from(next);
+    _saveQueue = _saveQueue.then((_) async {
+      try {
+        await _repository.saveCompletedSteps(snapshot);
+      } catch (_) {
+        if (mounted) setState(() => _saveError = 'Progress could not be saved. Try checking the step again.');
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()));
+    if (_loadError != null) {
+      return Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(_loadError!),
+        const SizedBox(height: 8),
+        TextButton.icon(onPressed: () { setState(() { _loading = true; }); _loadProgress(); }, icon: const Icon(Icons.refresh), label: const Text('Try again')),
+      ])));
+    }
+
+    final allSteps = widget.resources.expand((resource) => resource.checklistSteps).toList();
+    final completedCount = allSteps.where((step) => _completedStepIds.contains(step.id)).length;
+    final colors = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Card(
+        color: colors.primaryContainer,
+        child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Where to begin', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onPrimaryContainer, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          Text('Start with one useful record, then follow the short walkthroughs below. Your checked steps are saved on this device.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onPrimaryContainer, height: 1.5)),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(
+              value: allSteps.isEmpty ? 0 : completedCount / allSteps.length,
+              minHeight: 8,
+              backgroundColor: colors.surface.withValues(alpha: .6),
+              color: const Color(0xFF416B57),
+            ))),
+            const SizedBox(width: 12),
+            Text('$completedCount of ${allSteps.length} steps', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.onPrimaryContainer, fontWeight: FontWeight.w700)),
+          ]),
+        ])),
+      ),
+      if (_saveError != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_saveError!, style: TextStyle(color: colors.error))),
+      const SizedBox(height: 12),
+      for (final resource in widget.resources)
+        _GuidanceWalkthroughCard(resource: resource, completedStepIds: _completedStepIds, onStepChanged: _toggleStep),
+    ]);
+  }
+}
+
+class _GuidanceWalkthroughCard extends StatelessWidget {
+  const _GuidanceWalkthroughCard({required this.resource, required this.completedStepIds, required this.onStepChanged});
+  final AwarenessResource resource;
+  final Set<String> completedStepIds;
+  final void Function(String stepId, bool isComplete) onStepChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final completeCount = resource.checklistSteps.where((step) => completedStepIds.contains(step.id)).length;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text(resource.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+          const SizedBox(width: 8),
+          Text('$completeCount/${resource.checklistSteps.length}', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 5),
+        Text(resource.summary, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        for (final step in resource.checklistSteps)
+          CheckboxListTile(
+            value: completedStepIds.contains(step.id),
+            onChanged: (value) => onStepChanged(step.id, value ?? false),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(step.text, style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              decoration: completedStepIds.contains(step.id) ? TextDecoration.lineThrough : null,
+              color: completedStepIds.contains(step.id) ? Theme.of(context).colorScheme.onSurfaceVariant : null,
+            )),
+          ),
+      ])),
+    );
   }
 }
 
@@ -172,6 +301,8 @@ class _ResourceCategorySection extends StatelessWidget {
             const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No resources in this category yet.')))
           else if (category == AwarenessResourceCategory.definitions)
             _DefinitionsGlossary(resources: resources)
+          else if (category == AwarenessResourceCategory.guidance)
+            _GuidanceChecklistSection(resources: resources)
           else
             ...resources.map((resource) => _ResourceCard(resource: resource)),
         ]),

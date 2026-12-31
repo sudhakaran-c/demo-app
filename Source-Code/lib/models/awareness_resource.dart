@@ -23,6 +23,7 @@ class AwarenessResource {
     required this.detailedExplanation,
     required this.tags,
     required this.lastUpdated,
+    this.checklistSteps = const [],
   });
 
   final String id;
@@ -32,6 +33,7 @@ class AwarenessResource {
   final String detailedExplanation;
   final List<String> tags;
   final DateTime lastUpdated;
+  final List<AwarenessChecklistStep> checklistSteps;
 
   factory AwarenessResource.fromJson(Map<String, dynamic> json) => AwarenessResource(
         id: json['id'] as String,
@@ -41,5 +43,20 @@ class AwarenessResource {
         detailedExplanation: json['detailedExplanation'] as String,
         tags: (json['tags'] as List<dynamic>).cast<String>(),
         lastUpdated: DateTime.parse(json['lastUpdated'] as String),
+        checklistSteps: (json['checklistSteps'] as List<dynamic>? ?? const [])
+            .map((step) => AwarenessChecklistStep.fromJson(step as Map<String, dynamic>))
+            .toList(growable: false),
+      );
+}
+
+class AwarenessChecklistStep {
+  const AwarenessChecklistStep({required this.id, required this.text});
+
+  final String id;
+  final String text;
+
+  factory AwarenessChecklistStep.fromJson(Map<String, dynamic> json) => AwarenessChecklistStep(
+        id: json['id'] as String,
+        text: json['text'] as String,
       );
 }
