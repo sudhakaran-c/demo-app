@@ -1,13 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:rainwater_calculator/app.dart';
+import 'package:trackiva/app.dart';
 
 void main() {
-  testWidgets('App shell renders navigation', (tester) async {
-    await tester.pumpWidget(const RainWaterApp());
-    expect(find.text('RainWater'), findsOneWidget);
-    expect(find.text('Calculate'), findsOneWidget);
-    expect(find.text('History'), findsOneWidget);
-    expect(find.text('Guide'), findsOneWidget);
+  testWidgets('Trackiva renders the workspace navigation', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const TrackivaApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('trackiva'), findsOneWidget);
+    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('My tasks'), findsOneWidget);
+    expect(find.text('Projects'), findsOneWidget);
   });
 }

@@ -1,20 +1,23 @@
-# Source-Code/
+# Trackiva
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+Trackiva is a responsive task and project tracker built with Flutter Web and Material 3. The starter workspace includes an overview dashboard, task list, project summaries, task creation, completion controls, and local persistence.
+
+## Run the web app
 
 ```powershell
-cd Source-Code
 flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
-flutter build apk --release
+flutter run -d chrome
 ```
 
-## Starting a new project here
+## Structure
 
-If this folder is empty, scaffold the app in place:
-
-```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
+```text
+lib/
+├── models/       # Task and status data models
+├── screens/      # Overview, tasks, and project pages
+├── services/     # SharedPreferences task repository
+├── theme/        # Material 3 light and dark themes
+└── widgets/      # Reusable task and UI components
 ```
 
+Tasks are stored in browser local storage through `SharedPreferences` on web and the platform preferences store on mobile. This starter does not connect to a remote backend.

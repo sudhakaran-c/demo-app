@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "Trackiva — task and project tracker",
+    "short_name": "Trackiva",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F7F8F6",
+    "theme_color": "#416B57",
+    "description": "Track tasks, projects, and your next steps with Trackiva.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
