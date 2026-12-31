@@ -26,6 +26,51 @@
       "lastUpdated": "2026-12-31"
     },
     {
+      "id": "definition-due-date",
+      "category": "definitions",
+      "title": "Due date",
+      "summary": "The date you plan to finish or review a tracker record.",
+      "detailedExplanation": "A due date gives a task a time boundary. Pick a realistic date and update it when your plan changes so the tracker stays useful.",
+      "tags": ["date", "planning", "deadline"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "definition-priority",
+      "category": "definitions",
+      "title": "Priority",
+      "summary": "A simple signal for how important a task is right now.",
+      "detailedExplanation": "Trackiva uses low, medium, and high priority. Priority helps you choose what deserves attention first; it does not need to describe the effort or length of a task.",
+      "tags": ["importance", "focus", "planning"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "definition-project",
+      "category": "definitions",
+      "title": "Project",
+      "summary": "A shared name that groups related tracker records together.",
+      "detailedExplanation": "Projects help you see which pieces of work belong together. A project can be a larger goal, an area of responsibility, or a personal plan.",
+      "tags": ["grouping", "work", "overview"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "definition-status",
+      "category": "definitions",
+      "title": "Status",
+      "summary": "A short label showing whether a record is to do, in progress, or done.",
+      "detailedExplanation": "Status describes the current state of a tracker record. Updating it helps your dashboard and status summary reflect what is actually moving forward.",
+      "tags": ["progress", "workflow", "review"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "definition-workload",
+      "category": "definitions",
+      "title": "Workload",
+      "summary": "The amount of work you are planning to handle in a period of time.",
+      "detailedExplanation": "Looking at your open records together can help you notice when a day or week is too full. Use that view to adjust your plan and make space for realistic progress.",
+      "tags": ["capacity", "planning", "balance"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
       "id": "right-privacy-and-choice",
       "category": "rights",
       "title": "Privacy and choice",

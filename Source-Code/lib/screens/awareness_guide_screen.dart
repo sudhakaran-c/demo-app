@@ -87,6 +87,8 @@ class _ResourceCategorySection extends StatelessWidget {
           const SizedBox(height: 9),
           if (resources.isEmpty)
             const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No resources in this category yet.')))
+          else if (category == AwarenessResourceCategory.definitions)
+            _DefinitionsGlossary(resources: resources)
           else
             ...resources.map((resource) => _ResourceCard(resource: resource)),
         ]),
@@ -100,8 +102,120 @@ class _ResourceCategorySection extends StatelessWidget {
       };
 }
 
+class _DefinitionsGlossary extends StatefulWidget {
+  const _DefinitionsGlossary({required this.resources});
+  final List<AwarenessResource> resources;
+
+  @override
+  State<_DefinitionsGlossary> createState() => _DefinitionsGlossaryState();
+}
+
+class _DefinitionsGlossaryState extends State<_DefinitionsGlossary> {
+  final _searchController = TextEditingController();
+  final _letterKeys = <String, GlobalKey>{};
+  String _query = '';
+  String? _selectedLetter;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _jumpTo(String letter) async {
+    if (_selectedLetter != null || _query.isNotEmpty) {
+      setState(() {
+        _selectedLetter = null;
+        _query = '';
+        _searchController.clear();
+      });
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final target = _letterKeys[letter]?.currentContext;
+    if (target != null) {
+      await Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 250), alignment: .08);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final letters = widget.resources.map((resource) => resource.title[0].toUpperCase()).toSet().toList()..sort();
+    final filtered = widget.resources.where((resource) {
+      final matchesLetter = _selectedLetter == null || resource.title.toUpperCase().startsWith(_selectedLetter!);
+      final searchable = '${resource.title} ${resource.summary} ${resource.detailedExplanation} ${resource.tags.join(' ')}'.toLowerCase();
+      return matchesLetter && searchable.contains(_query.toLowerCase().trim());
+    }).toList()
+      ..sort((first, second) => first.title.toLowerCase().compareTo(second.title.toLowerCase()));
+    final grouped = <String, List<AwarenessResource>>{};
+    for (final resource in filtered) {
+      final letter = resource.title[0].toUpperCase();
+      grouped.putIfAbsent(letter, () => []).add(resource);
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Definitions glossary', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      Text('Search a term, filter by its first letter, or use Quick jump to browse alphabetically.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+      const SizedBox(height: 12),
+      LayoutBuilder(builder: (context, constraints) {
+        final filter = InputDecorator(
+          decoration: const InputDecoration(labelText: 'Filter alphabetically', border: OutlineInputBorder(), isDense: true),
+          child: DropdownButtonHideUnderline(child: DropdownButton<String>(
+            value: _selectedLetter ?? '',
+            isExpanded: true,
+            items: [
+              const DropdownMenuItem(value: '', child: Text('All letters')),
+              ...letters.map((letter) => DropdownMenuItem(value: letter, child: Text(letter))),
+            ],
+            onChanged: (value) => setState(() => _selectedLetter = value == null || value.isEmpty ? null : value),
+          )),
+        );
+        final search = TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            labelText: 'Search glossary',
+            hintText: 'Try "status" or "priority"',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _query.isEmpty ? null : IconButton(onPressed: () => setState(() { _query = ''; _searchController.clear(); }), icon: const Icon(Icons.close), tooltip: 'Clear search'),
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+        );
+        if (constraints.maxWidth < 540) return Column(children: [search, const SizedBox(height: 10), filter]);
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: search),
+          const SizedBox(width: 12),
+          SizedBox(width: 170, child: filter),
+        ]);
+      }),
+      const SizedBox(height: 15),
+      Text('Quick jump', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 7),
+      Wrap(spacing: 7, runSpacing: 4, children: letters.map((letter) => ActionChip(
+        label: Text(letter),
+        tooltip: 'Jump to $letter',
+        onPressed: () => _jumpTo(letter),
+      )).toList()),
+      const SizedBox(height: 12),
+      if (grouped.isEmpty)
+        const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No glossary terms match this search.')))
+      else
+        ...grouped.entries.map((entry) => Padding(
+          key: _letterKeys.putIfAbsent(entry.key, () => GlobalKey()),
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(2, 6, 2, 4), child: Text(entry.key, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: colors.primary, fontWeight: FontWeight.w800))),
+            ...entry.value.map((resource) => _ResourceCard(key: ValueKey(resource.id), resource: resource)),
+          ]),
+        )),
+    ]);
+  }
+}
+
 class _ResourceCard extends StatelessWidget {
-  const _ResourceCard({required this.resource});
+  const _ResourceCard({super.key, required this.resource});
   final AwarenessResource resource;
 
   @override
