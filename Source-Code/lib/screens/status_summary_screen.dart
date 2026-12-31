@@ -30,6 +30,38 @@ class StatusSummaryScreen extends StatelessWidget {
     final recentItems = [...records]
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     final recentlyUpdated = recentItems.take(5).toList(growable: false);
+    final categoryCounts = <String, int>{};
+    for (final record in records) {
+      categoryCounts.update(
+        record.category,
+        (value) => value + 1,
+        ifAbsent: () => 1,
+      );
+    }
+    final extraCategories =
+        categoryCounts.keys
+            .where((category) => !trackerRecordCategories.contains(category))
+            .toList()
+          ..sort();
+    final categoryOrder = [...trackerRecordCategories, ...extraCategories];
+    final categoryItems = <_ChartItem>[
+      for (final category in categoryOrder)
+        if ((categoryCounts[category] ?? 0) > 0)
+          _ChartItem(
+            label: category,
+            count: categoryCounts[category]!,
+            color: recordCategoryColor(category, colors),
+          ),
+    ];
+    final statusItems = <_ChartItem>[
+      for (final status in TrackerRecordStatus.values)
+        if ((counts[status] ?? 0) > 0)
+          _ChartItem(
+            label: status.label,
+            count: counts[status]!,
+            color: recordStatusColor(status, colors),
+          ),
+    ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
@@ -46,6 +78,41 @@ class StatusSummaryScreen extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         _TotalRecordsCard(total: total, active: active, archived: archived),
+        const SizedBox(height: 22),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final categoryChart = _DistributionChartCard(
+              key: const ValueKey('category-breakdown-chart'),
+              title: 'Category breakdown',
+              subtitle:
+                  'How tracker records are distributed across categories.',
+              items: categoryItems,
+            );
+            final statusChart = _DistributionChartCard(
+              key: const ValueKey('status-breakdown-chart'),
+              title: 'Status breakdown',
+              subtitle: 'How tracker records are distributed across statuses.',
+              items: statusItems,
+            );
+            if (constraints.maxWidth >= 760) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: categoryChart),
+                  const SizedBox(width: 14),
+                  Expanded(child: statusChart),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                categoryChart,
+                const SizedBox(height: 14),
+                statusChart,
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 22),
         Text(
           'Records by status',
@@ -191,6 +258,150 @@ class _TotalRecordsCard extends StatelessWidget {
     );
   }
 }
+
+class _ChartItem {
+  const _ChartItem({
+    required this.label,
+    required this.count,
+    required this.color,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+}
+
+class _DistributionChartCard extends StatelessWidget {
+  const _DistributionChartCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.items,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<_ChartItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final total = items.fold<int>(0, (sum, item) => sum + item.count);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            if (items.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'No records to chart yet.',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              )
+            else ...[
+              SizedBox(
+                height: 18,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: Row(
+                    children: [
+                      for (final item in items)
+                        Expanded(
+                          flex: item.count,
+                          child: Tooltip(
+                            message: _chartTooltip(item, total),
+                            child: Container(color: item.color),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final item in items)
+                    Tooltip(
+                      message: _chartTooltip(item, total),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: item.color.withValues(alpha: .11),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: item.color,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              item.label,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${item.count} · ${_sharePercent(item.count, total)}%',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _chartTooltip(_ChartItem item, int total) {
+  final noun = item.count == 1 ? 'record' : 'records';
+  return '${item.label}: ${item.count} $noun (${_sharePercent(item.count, total)}%)';
+}
+
+int _sharePercent(int count, int total) =>
+    total == 0 ? 0 : (count / total * 100).round();
 
 class _StatusSummaryCard extends StatelessWidget {
   const _StatusSummaryCard({

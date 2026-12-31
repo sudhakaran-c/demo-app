@@ -90,6 +90,42 @@ void main() {
         findsOneWidget,
       );
 
+      final categoryChart = find.byKey(
+        const ValueKey('category-breakdown-chart'),
+      );
+      final statusChart = find.byKey(const ValueKey('status-breakdown-chart'));
+      expect(categoryChart, findsOneWidget);
+      expect(statusChart, findsOneWidget);
+      expect(find.text('Category breakdown'), findsOneWidget);
+      expect(find.text('Status breakdown'), findsOneWidget);
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Definitions')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Rights')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Guidance')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('2 · 50%')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('Completed')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('Needs Review')),
+        findsNothing,
+      );
+      expect(find.byTooltip('Definitions: 2 records (50%)'), findsNWidgets(2));
+      expect(find.byTooltip('Completed: 2 records (50%)'), findsNWidgets(2));
+      expect(find.byTooltip('Not Started: 1 record (25%)'), findsNWidgets(2));
+
       expect(find.text('Records by status'), findsOneWidget);
       final notStartedCard = find.byKey(
         const ValueKey('status-summary-status-notStarted'),
@@ -227,6 +263,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('No records to chart yet.'), findsNWidgets(2));
     expect(find.text('No recently updated records yet.'), findsOneWidget);
   });
 }
