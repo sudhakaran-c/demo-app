@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [fea5ce8] - 2026-12-31 12:05:53 IST
+
+- **Progression**: `7fac96d` --> `fea5ce8`
+- **Old Commit Hash**: `7fac96d`
+- **New Commit Hash**: `fea5ce8`
+- **Timestamp (IST)**: `2026-12-31 12:05:53 IST`
+- **Commit Message**: `feat: created a structured JSON or database schema`
+
+### Progression Summary
+Added schema-versioned JSON awareness resources across Definitions, Rights, Responsibilities, and Guidance.
+Defined the required resource fields in a JSON Schema and added Dart model and asset loading support.
+Updated Awareness Guide to render resource summaries, explanations, tags, and last-updated dates.
+
+### Keylogger Report
+A keylogger log file was present at setup/keylogger/Windows/logs/ during this progression.
+Per repository audit guidance, its contents were not accessed.
+No comparison between that log and this commit is reported.
+
+---
+
 ## [6020ed0] - 2026-12-31 11:59:38 IST
 
 - **Progression**: `d20e785` --> `6020ed0`
