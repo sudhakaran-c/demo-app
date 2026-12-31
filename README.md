@@ -1,6 +1,6 @@
 # Trackiva
 
-Trackiva is a clean, responsive task tracking workspace for keeping projects and next steps in view. Built with Flutter Web and Material 3, it includes an overview dashboard, task management, project summaries, and local persistence so changes remain available between sessions.
+Trackiva is a clean, responsive task tracking workspace for keeping projects and next steps in view. Built with Flutter Web and Material 3, it includes Dashboard, Awareness Guide, My Tracker, and Status Summary destinations, plus local persistence so changes remain available between sessions.
 
 ## Start the app
 
@@ -17,7 +17,7 @@ The app is also configured for Android. To build a release APK, run `flutter bui
 ```text
 Source-Code/lib/
 ├── models/       # Task, status, and priority definitions
-├── screens/      # Overview, tasks, and projects pages
+├── screens/      # Dashboard, guide, tracker, and status pages
 ├── services/     # Local task persistence
 ├── theme/        # Material 3 themes
 └── widgets/      # Reusable interface components

@@ -9,9 +9,10 @@ void main() {
     await tester.pumpWidget(const TrackivaApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('trackiva'), findsOneWidget);
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('My tasks'), findsOneWidget);
-    expect(find.text('Projects'), findsOneWidget);
+    expect(find.text('Trackiva'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Awareness Guide'), findsOneWidget);
+    expect(find.text('My Tracker'), findsOneWidget);
+    expect(find.text('Status Summary'), findsOneWidget);
   });
 }

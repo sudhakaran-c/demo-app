@@ -14,7 +14,7 @@ class TasksScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return ListView(padding: const EdgeInsets.all(24), children: [
       Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('My tasks', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text('My Tracker', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 5),
         Text('Keep the next step in sight.', style: TextStyle(color: colors.onSurfaceVariant)),
       ])), FilledButton.icon(onPressed: onAddTask, icon: const Icon(Icons.add), label: const Text('New task'))]),
