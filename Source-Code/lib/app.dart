@@ -10,6 +10,7 @@ import 'services/task_repository.dart';
 import 'services/tracker_record_repository.dart';
 import 'theme/app_theme.dart';
 import 'widgets/create_record_dialog.dart';
+import 'widgets/record_detail_dialog.dart';
 import 'widgets/trackiva_brand.dart';
 
 const _destinations = [
@@ -70,6 +71,25 @@ class _TrackivaAppState extends State<TrackivaApp> {
     _messengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('Record "${record.title}" created')));
+  }
+
+  Future<void> _openRecord(TrackerRecord record) => showTrackerRecordDetailDialog(
+        context,
+        record: record,
+        onRecordUpdated: _updateRecord,
+      );
+
+  Future<void> _updateRecord(TrackerRecord updated) async {
+    final index = _records.indexWhere((record) => record.id == updated.id);
+    if (index == -1) return;
+    final records = [..._records];
+    records[index] = updated;
+    setState(() => _records = records);
+    await _saveRecords();
+    if (!mounted) return;
+    _messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Record "${updated.title}" updated')));
   }
 
   Future<void> _addTask({bool firstRecord = false}) async {
@@ -147,6 +167,7 @@ class _TrackivaAppState extends State<TrackivaApp> {
               onStatusChanged: _updateTask,
               onAddTask: () => _addTask(),
               onAddRecord: () => _createRecord(),
+              onRecordSelected: (record) => _openRecord(record),
             ),
             StatusSummaryScreen(tasks: _tasks),
           ];

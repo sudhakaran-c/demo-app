@@ -24,6 +24,7 @@ class TasksScreen extends StatefulWidget {
     required this.onStatusChanged,
     required this.onAddTask,
     required this.onAddRecord,
+    required this.onRecordSelected,
   });
 
   final List<TrackivaTask> tasks;
@@ -31,6 +32,7 @@ class TasksScreen extends StatefulWidget {
   final ValueChanged<TrackivaTask> onStatusChanged;
   final VoidCallback onAddTask;
   final VoidCallback onAddRecord;
+  final ValueChanged<TrackerRecord> onRecordSelected;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -167,7 +169,13 @@ class _TasksScreenState extends State<TasksScreen> {
             runSpacing: spacing,
             children: [
               for (final record in visibleRecords)
-                SizedBox(width: width, child: TrackerRecordCard(record: record)),
+                SizedBox(
+                  width: width,
+                  child: TrackerRecordCard(
+                    record: record,
+                    onTap: () => widget.onRecordSelected(record),
+                  ),
+                ),
             ],
           );
         }),

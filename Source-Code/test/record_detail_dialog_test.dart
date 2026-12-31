@@ -1,0 +1,179 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:trackiva/models/awareness_resource.dart';
+import 'package:trackiva/models/tracker_record.dart';
+import 'package:trackiva/services/awareness_resource_repository.dart';
+import 'package:trackiva/widgets/record_detail_dialog.dart';
+
+class _FakeAwarenessResourceRepository extends AwarenessResourceRepository {
+  @override
+  Future<List<AwarenessResource>> loadResources() async => [
+        AwarenessResource(
+          id: 'right-privacy-and-choice',
+          category: AwarenessResourceCategory.rights,
+          title: 'Privacy and choice',
+          summary: 'Choose what you record and keep sensitive details out of your tracker.',
+          detailedExplanation: 'Explanation',
+          tags: const ['privacy'],
+          lastUpdated: DateTime(2026, 1, 1),
+        ),
+        AwarenessResource(
+          id: 'right-clear-information',
+          category: AwarenessResourceCategory.rights,
+          title: 'Clear information about your data',
+          summary: 'Understand what the tracker saves and where it is kept.',
+          detailedExplanation: 'Explanation',
+          tags: const ['data'],
+          lastUpdated: DateTime(2026, 1, 1),
+        ),
+        AwarenessResource(
+          id: 'guidance-start-small',
+          category: AwarenessResourceCategory.guidance,
+          title: 'Where to begin: your first tracker record',
+          summary: 'Choose a small action that will make progress easier to see.',
+          detailedExplanation: 'Explanation',
+          tags: const ['start'],
+          lastUpdated: DateTime(2026, 1, 1),
+        ),
+        AwarenessResource(
+          id: 'guidance-review-rhythm',
+          category: AwarenessResourceCategory.guidance,
+          title: 'Make a simple review rhythm',
+          summary: 'Check your tracker at a regular time and adjust it without over-planning.',
+          detailedExplanation: 'Explanation',
+          tags: const ['review'],
+          lastUpdated: DateTime(2026, 1, 1),
+        ),
+      ];
+}
+
+TrackerRecord _sampleRecord() => TrackerRecord(
+      id: 'rec-42',
+      title: 'Review access checklist',
+      category: 'Rights',
+      description: 'Check shared folders and permissions.',
+      status: TrackerRecordStatus.needsReview,
+      priority: TrackerRecordPriority.high,
+      createdAt: DateTime(2026, 12, 28, 9, 30),
+      updatedAt: DateTime(2026, 12, 31, 14, 5),
+      updateHistory: [
+        TrackerRecordNote(
+          id: 'note-1',
+          note: 'Shared with review team.',
+          createdAt: DateTime(2026, 12, 30, 11, 15),
+        ),
+      ],
+    );
+
+void _useLargeSurface(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1200, 1800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _openDetail(
+  WidgetTester tester,
+  TrackerRecord record,
+  Future<void> Function(TrackerRecord) onRecordUpdated,
+) async {
+  await tester.pumpWidget(MaterialApp(
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => Center(
+          child: FilledButton(
+            onPressed: () {
+              showTrackerRecordDetailDialog(
+                context,
+                record: record,
+                onRecordUpdated: onRecordUpdated,
+                resourceRepository: _FakeAwarenessResourceRepository(),
+              );
+            },
+            child: const Text('Open detail'),
+          ),
+        ),
+      ),
+    ),
+  ));
+  await tester.tap(find.text('Open detail'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('detail view shows all record fields and linked awareness resources', (tester) async {
+    _useLargeSurface(tester);
+    TrackerRecord? updated;
+    await _openDetail(tester, _sampleRecord(), (record) async => updated = record);
+
+    expect(find.byKey(const ValueKey('record-detail-dialog')), findsOneWidget);
+    expect(find.text('Record details'), findsOneWidget);
+    expect(find.byKey(const ValueKey('record-detail-title')), findsOneWidget);
+    expect(find.text('Review access checklist'), findsOneWidget);
+    expect(find.text('Check shared folders and permissions.'), findsOneWidget);
+    expect(find.text('Rights'), findsWidgets);
+    expect(find.text('Needs Review'), findsWidgets);
+    expect(find.text('High priority'), findsOneWidget);
+    expect(find.text('Dec 28, 2026 · 9:30 AM'), findsOneWidget);
+    expect(find.text('Dec 31, 2026 · 2:05 PM'), findsOneWidget);
+    expect(find.text('rec-42'), findsOneWidget);
+    expect(find.text('Shared with review team.'), findsOneWidget);
+    expect(find.text('Dec 30, 2026 · 11:15 AM'), findsOneWidget);
+    expect(find.text('Privacy and choice'), findsOneWidget);
+    expect(find.text('Clear information about your data'), findsOneWidget);
+    expect(find.byKey(const ValueKey('linked-resource-right-privacy-and-choice')), findsOneWidget);
+    expect(updated, isNull);
+  });
+
+  testWidgets('edit modal updates title, category, priority, and description', (tester) async {
+    _useLargeSurface(tester);
+    TrackerRecord? saved;
+    await _openDetail(tester, _sampleRecord(), (record) async => saved = record);
+
+    await tester.tap(find.byKey(const ValueKey('record-detail-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Record'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('edit-record-title')), '');
+    await tester.tap(find.byKey(const ValueKey('edit-record-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a title'), findsOneWidget);
+    expect(saved, isNull);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('edit-record-title')),
+      'Review folder permissions',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('edit-record-description')),
+      'Confirm access for the new team.',
+    );
+    await tester.tap(find.byKey(const ValueKey('edit-record-category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guidance').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('edit-record-priority')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Low').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('edit-record-save')));
+    await tester.pumpAndSettle();
+
+    expect(saved, isNotNull);
+    expect(saved!.title, 'Review folder permissions');
+    expect(saved!.description, 'Confirm access for the new team.');
+    expect(saved!.category, 'Guidance');
+    expect(saved!.priority, TrackerRecordPriority.low);
+    expect(saved!.status, TrackerRecordStatus.needsReview);
+
+    expect(find.text('Review folder permissions'), findsOneWidget);
+    expect(find.text('Review access checklist'), findsNothing);
+    expect(find.text('Confirm access for the new team.'), findsOneWidget);
+    expect(find.text('Guidance'), findsWidgets);
+    expect(find.text('Low priority'), findsOneWidget);
+    expect(find.text('Make a simple review rhythm'), findsOneWidget);
+    expect(find.text('Privacy and choice'), findsNothing);
+  });
+}

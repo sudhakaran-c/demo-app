@@ -1,0 +1,416 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/awareness_resource.dart';
+import '../models/tracker_record.dart';
+import '../services/awareness_resource_repository.dart';
+import 'edit_record_dialog.dart';
+import 'record_badges.dart';
+
+Future<void> showTrackerRecordDetailDialog(
+  BuildContext context, {
+  required TrackerRecord record,
+  required Future<void> Function(TrackerRecord) onRecordUpdated,
+  AwarenessResourceRepository? resourceRepository,
+}) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => TrackerRecordDetailDialog(
+        record: record,
+        onRecordUpdated: onRecordUpdated,
+        resourceRepository: resourceRepository,
+      ),
+    );
+
+class TrackerRecordDetailDialog extends StatefulWidget {
+  const TrackerRecordDetailDialog({
+    super.key,
+    required this.record,
+    required this.onRecordUpdated,
+    this.resourceRepository,
+  });
+
+  final TrackerRecord record;
+  final Future<void> Function(TrackerRecord) onRecordUpdated;
+  final AwarenessResourceRepository? resourceRepository;
+
+  @override
+  State<TrackerRecordDetailDialog> createState() => _TrackerRecordDetailDialogState();
+}
+
+class _TrackerRecordDetailDialogState extends State<TrackerRecordDetailDialog> {
+  late TrackerRecord _record;
+  late Future<List<AwarenessResource>> _resourcesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _record = widget.record;
+    _resourcesFuture = (widget.resourceRepository ?? AwarenessResourceRepository()).loadResources();
+  }
+
+  Future<void> _editRecord() async {
+    final updated = await showEditRecordDialog(context, record: _record);
+    if (updated == null || !mounted) return;
+    await widget.onRecordUpdated(updated);
+    if (!mounted) return;
+    setState(() => _record = updated);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final details = <({String label, String value})>[
+      (label: 'Category', value: _record.category),
+      (label: 'Status', value: _record.status.label),
+      (label: 'Priority', value: _record.priority.label),
+      (label: 'Created', value: _formatDateTime(_record.createdAt)),
+      (label: 'Last updated', value: _formatDateTime(_record.updatedAt)),
+      (label: 'Record ID', value: _record.id),
+    ];
+
+    return Dialog(
+      key: const ValueKey('record-detail-dialog'),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(Icons.description_outlined, color: colors.onSecondaryContainer),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Record details',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('record-detail-close'),
+                tooltip: 'Close',
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            LayoutBuilder(builder: (context, constraints) {
+              final title = Text(
+                _record.title,
+                key: const ValueKey('record-detail-title'),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
+              );
+              final editButton = FilledButton.tonalIcon(
+                key: const ValueKey('record-detail-edit'),
+                onPressed: _editRecord,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit record'),
+              );
+              if (constraints.maxWidth < 420) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  title,
+                  const SizedBox(height: 10),
+                  editButton,
+                ]);
+              }
+              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: title),
+                const SizedBox(width: 12),
+                editButton,
+              ]);
+            }),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              RecordCategoryBadge(category: _record.category),
+              RecordStatusPill(status: _record.status),
+              _PriorityPill(priority: _record.priority),
+            ]),
+            const SizedBox(height: 20),
+            const _SectionTitle('Description'),
+            const SizedBox(height: 6),
+            Text(
+              _record.description.isEmpty ? 'No description provided.' : _record.description,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),
+            ),
+            const SizedBox(height: 20),
+            const _SectionTitle('Details'),
+            const SizedBox(height: 10),
+            LayoutBuilder(builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 480 ? 2 : 1;
+              const spacing = 12.0;
+              final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final detail in details)
+                    SizedBox(width: width, child: _DetailItem(label: detail.label, value: detail.value)),
+                ],
+              );
+            }),
+            const SizedBox(height: 20),
+            Row(children: [
+              const _SectionTitle('Update history'),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${_record.updateHistory.length}',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: colors.onSecondaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            if (_record.updateHistory.isEmpty)
+              Text(
+                'No update notes yet.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              )
+            else
+              for (final note in _record.updateHistory.reversed) _NoteTile(note: note),
+            const SizedBox(height: 20),
+            const _SectionTitle('Linked awareness resources'),
+            const SizedBox(height: 10),
+            FutureBuilder<List<AwarenessResource>>(
+              future: _resourcesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Loading linked awareness resources...',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Text(
+                    'Linked awareness resources could not be loaded.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  );
+                }
+                final linked = _linkedResources(snapshot.data ?? const [], _record.category);
+                if (linked.isEmpty) {
+                  return Text(
+                    'No linked awareness resources found for this category.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  );
+                }
+                return Column(children: [
+                  for (var index = 0; index < linked.length; index++) ...[
+                    if (index > 0) const SizedBox(height: 8),
+                    _LinkedResourceTile(resource: linked[index]),
+                  ],
+                ]);
+              },
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      );
+}
+
+class _DetailItem extends StatelessWidget {
+  const _DetailItem({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ]),
+    );
+  }
+}
+
+class _PriorityPill extends StatelessWidget {
+  const _PriorityPill({required this.priority});
+
+  final TrackerRecordPriority priority;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = recordPriorityColor(priority);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 5),
+        Text(
+          '${priority.label} priority',
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+        ),
+      ]),
+    );
+  }
+}
+
+class _NoteTile extends StatelessWidget {
+  const _NoteTile({required this.note});
+
+  final TrackerRecordNote note;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      key: ValueKey('record-note-${note.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(note.note, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4)),
+        const SizedBox(height: 6),
+        Row(children: [
+          Icon(Icons.schedule_rounded, size: 13, color: colors.onSurfaceVariant),
+          const SizedBox(width: 4),
+          Text(
+            _formatDateTime(note.createdAt),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _LinkedResourceTile extends StatelessWidget {
+  const _LinkedResourceTile({required this.resource});
+
+  final AwarenessResource resource;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      key: ValueKey('linked-resource-${resource.id}'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .55)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.menu_book_outlined, size: 18, color: colors.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              resource.title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Text(
+          resource.summary,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
+        ),
+        if (resource.tags.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final tag in resource.tags)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  tag,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+List<AwarenessResource> _linkedResources(List<AwarenessResource> resources, String category) {
+  final normalized = category.trim().toLowerCase();
+  return resources
+      .where((resource) =>
+          resource.category.name.toLowerCase() == normalized ||
+          resource.category.label.toLowerCase() == normalized)
+      .toList(growable: false);
+}
+
+String _formatDateTime(DateTime date) {
+  final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
+  final minute = date.minute.toString().padLeft(2, '0');
+  final period = date.hour >= 12 ? 'PM' : 'AM';
+  return '${_months[date.month]} ${date.day}, ${date.year} · $hour:$minute $period';
+}
+
+const _months = [
+  '',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];

@@ -5,7 +5,11 @@ import 'package:trackiva/models/task.dart';
 import 'package:trackiva/models/tracker_record.dart';
 import 'package:trackiva/screens/tasks_screen.dart';
 
-Widget _buildScreen(List<TrackerRecord> records) => MaterialApp(
+Widget _buildScreen(
+  List<TrackerRecord> records, {
+  ValueChanged<TrackerRecord>? onRecordSelected,
+}) =>
+    MaterialApp(
       home: Scaffold(
         body: TasksScreen(
           tasks: const <TrackivaTask>[],
@@ -13,6 +17,7 @@ Widget _buildScreen(List<TrackerRecord> records) => MaterialApp(
           onStatusChanged: (_) {},
           onAddTask: () {},
           onAddRecord: () {},
+          onRecordSelected: onRecordSelected ?? (_) {},
         ),
       ),
     );
@@ -86,6 +91,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No tracker records yet'), findsOneWidget);
+  });
+
+  testWidgets('tapping a record card selects that record', (tester) async {
+    _useLargeSurface(tester);
+    TrackerRecord? selected;
+    await tester.pumpWidget(_buildScreen(_sampleRecords(), onRecordSelected: (record) => selected = record));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Update privacy guidance'));
+    await tester.pumpAndSettle();
+
+    expect(selected?.id, 'rec-2');
   });
 
   testWidgets('search filters records by keyword across title, description, and notes', (tester) async {
