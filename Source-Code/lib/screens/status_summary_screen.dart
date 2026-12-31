@@ -4,19 +4,50 @@ import '../models/task.dart';
 import '../models/tracker_record.dart';
 import '../widgets/record_badges.dart';
 
-class StatusSummaryScreen extends StatelessWidget {
+enum SummaryRange {
+  last7Days('Last 7 days', 7),
+  last30Days('Last 30 days', 30),
+  allTime('All time', null);
+
+  const SummaryRange(this.label, this.days);
+
+  final String label;
+  final int? days;
+}
+
+class StatusSummaryScreen extends StatefulWidget {
   const StatusSummaryScreen({
     super.key,
     this.records = const [],
     this.tasks = const [],
+    this.now,
   });
 
   final List<TrackerRecord> records;
   final List<TrackivaTask> tasks;
+  final DateTime? now;
+
+  @override
+  State<StatusSummaryScreen> createState() => _StatusSummaryScreenState();
+}
+
+class _StatusSummaryScreenState extends State<StatusSummaryScreen> {
+  SummaryRange _range = SummaryRange.allTime;
+
+  List<TrackerRecord> _filteredRecords(DateTime now) {
+    final days = _range.days;
+    if (days == null) return widget.records;
+    final cutoff = now.subtract(Duration(days: days));
+    return widget.records
+        .where((record) => !record.updatedAt.isBefore(cutoff))
+        .toList(growable: false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final now = widget.now ?? DateTime.now();
+    final records = _filteredRecords(now);
     final total = records.length;
     final counts = {
       for (final status in TrackerRecordStatus.values)
@@ -67,15 +98,42 @@ class StatusSummaryScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
       children: [
-        Text(
-          'Status Summary',
-          style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          'A clear view of your tracker records and recent activity.',
-          style: TextStyle(color: colors.onSurfaceVariant),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final heading = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Status Summary',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'A clear view of your tracker records and recent activity.',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+              ],
+            );
+            final rangeFilter = _RangeFilter(
+              selected: _range,
+              onSelected: (range) => setState(() => _range = range),
+            );
+            if (constraints.maxWidth < 620) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, const SizedBox(height: 14), rangeFilter],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: heading),
+                const SizedBox(width: 16),
+                rangeFilter,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 22),
         _CurrentStatusBriefPanel(brief: brief),
@@ -176,6 +234,47 @@ class StatusSummaryScreen extends StatelessWidget {
             if (index > 0) const SizedBox(height: 10),
             _RecentRecordCard(record: recentlyUpdated[index]),
           ],
+      ],
+    );
+  }
+}
+
+class _RangeFilter extends StatelessWidget {
+  const _RangeFilter({required this.selected, required this.onSelected});
+
+  final SummaryRange selected;
+  final ValueChanged<SummaryRange> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      key: const ValueKey('summary-range-filter'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Timeframe',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final range in SummaryRange.values)
+              ChoiceChip(
+                key: ValueKey('summary-range-${range.name}'),
+                label: Text(range.label),
+                selected: selected == range,
+                showCheckmark: false,
+                onSelected: (_) => onSelected(range),
+              ),
+          ],
+        ),
       ],
     );
   }

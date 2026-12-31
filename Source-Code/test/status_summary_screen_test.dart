@@ -467,4 +467,188 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'timeframe filter updates summary counts, charts, and recent activity',
+    (tester) async {
+      _useLargeSurface(tester);
+      final now = DateTime(2026, 12, 31, 12);
+      final records = [
+        _record(
+          id: 'rec-recent',
+          title: 'Recent active record',
+          category: 'Rights',
+          status: TrackerRecordStatus.inProgress,
+          updatedAt: now.subtract(const Duration(days: 2)),
+        ),
+        _record(
+          id: 'rec-mid',
+          title: 'Mid-range completed record',
+          category: 'Guidance',
+          status: TrackerRecordStatus.completed,
+          updatedAt: now.subtract(const Duration(days: 15)),
+        ),
+        _record(
+          id: 'rec-old',
+          title: 'Old review record',
+          category: 'Definitions',
+          status: TrackerRecordStatus.needsReview,
+          updatedAt: now.subtract(const Duration(days: 45)),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatusSummaryScreen(records: records, now: now),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final totalCard = find.byKey(const ValueKey('status-summary-total'));
+      final categoryChart = find.byKey(
+        const ValueKey('category-breakdown-chart'),
+      );
+      final statusChart = find.byKey(const ValueKey('status-breakdown-chart'));
+      final progressCard = find.byKey(
+        const ValueKey('status-summary-overall-progress'),
+      );
+      final activeRow = find.byKey(const ValueKey('current-status-active'));
+      final attentionRow = find.byKey(
+        const ValueKey('current-status-attention'),
+      );
+      final completedRow = find.byKey(
+        const ValueKey('current-status-completed'),
+      );
+
+      expect(
+        find.byKey(const ValueKey('summary-range-filter')),
+        findsOneWidget,
+      );
+      expect(find.text('Last 7 days'), findsOneWidget);
+      expect(find.text('Last 30 days'), findsOneWidget);
+      expect(find.text('All time'), findsOneWidget);
+      expect(
+        find.descendant(of: totalCard, matching: find.text('3')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Definitions')),
+        findsOneWidget,
+      );
+      expect(find.text('Old review record'), findsOneWidget);
+
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: totalCard, matching: find.text('1')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: progressCard,
+          matching: find.text('0 of 1 records completed'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Rights')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Definitions')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Guidance')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('In Progress')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('Completed')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('Needs Review')),
+        findsNothing,
+      );
+      expect(find.text('Recent active record'), findsOneWidget);
+      expect(find.text('Mid-range completed record'), findsNothing);
+      expect(find.text('Old review record'), findsNothing);
+      expect(
+        find.descendant(
+          of: activeRow,
+          matching: find.textContaining('1 active record:'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: attentionRow,
+          matching: find.text('Nothing needs attention right now.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: completedRow,
+          matching: find.text('No records are completed yet.'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Last 30 days'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: totalCard, matching: find.text('2')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Rights')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Guidance')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Definitions')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('Completed')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('Needs Review')),
+        findsNothing,
+      );
+      expect(find.text('Recent active record'), findsOneWidget);
+      expect(find.text('Mid-range completed record'), findsOneWidget);
+      expect(find.text('Old review record'), findsNothing);
+
+      await tester.tap(find.text('All time'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: totalCard, matching: find.text('3')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: categoryChart, matching: find.text('Definitions')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: statusChart, matching: find.text('Needs Review')),
+        findsOneWidget,
+      );
+      expect(find.text('Old review record'), findsOneWidget);
+    },
+  );
 }
