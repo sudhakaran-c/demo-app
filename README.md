@@ -24,3 +24,5 @@ Source-Code/lib/
 ```
 
 Trackiva saves task data locally with `SharedPreferences`; no backend or account setup is required for this starter. On web, the data stays in that browser’s local storage.
+
+Awareness Guide resources are bundled in `Source-Code/assets/data/awareness_resources.json` and organized into Definitions, Rights, Responsibilities, and Guidance. The matching JSON Schema documents each resource’s required fields.

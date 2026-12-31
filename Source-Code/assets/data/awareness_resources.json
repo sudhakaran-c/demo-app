@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    "definitions",
+    "rights",
+    "responsibilities",
+    "guidance"
+  ],
+  "resources": [
+    {
+      "id": "definition-awareness-tracker",
+      "category": "definitions",
+      "title": "Awareness tracker",
+      "summary": "A simple place to notice what you are working on, how it is progressing, and what needs attention.",
+      "detailedExplanation": "An awareness tracker brings useful work details together so you can make a more informed next-step choice. Trackiva records a task name, project, due date, priority, and status, then summarizes progress for you.",
+      "tags": ["tracking", "planning", "overview"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "definition-tracker-record",
+      "category": "definitions",
+      "title": "Tracker record",
+      "summary": "One saved item that represents a task or next step you want to keep in view.",
+      "detailedExplanation": "A useful record has a clear action, a project or area, a due date, a priority, and a current status. Keep the details brief enough to review quickly.",
+      "tags": ["record", "task", "next step"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "right-privacy-and-choice",
+      "category": "rights",
+      "title": "Privacy and choice",
+      "summary": "Choose what you record and keep sensitive details out of your tracker.",
+      "detailedExplanation": "This starter stores task records locally in the browser or device preferences and does not sync them to a remote Trackiva service. You choose what to enter. Avoid adding passwords, health details, or private information about other people.",
+      "tags": ["privacy", "local storage", "choice"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "right-clear-information",
+      "category": "rights",
+      "title": "Clear information about your data",
+      "summary": "Understand what the tracker saves and where it is kept before you use it.",
+      "detailedExplanation": "Trackiva's current starter uses local preferences for task records. The Awareness Guide resources are bundled with the app. Browser or device storage settings can affect locally saved data. This is product information, not a statement of legal rights in a particular region.",
+      "tags": ["transparency", "data", "local first"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "responsibility-accurate-records",
+      "category": "responsibilities",
+      "title": "Keep records accurate",
+      "summary": "Update a record when its priority, due date, or status changes.",
+      "detailedExplanation": "A tracker is most useful when its details reflect the current situation. Review records regularly, mark completed work, and adjust dates or priorities when plans change.",
+      "tags": ["accuracy", "status", "review"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "responsibility-respectful-context",
+      "category": "responsibilities",
+      "title": "Use respectful, focused details",
+      "summary": "Describe the work clearly without adding unnecessary personal information.",
+      "detailedExplanation": "Keep task names practical and respectful. If a record involves someone else, include only the information needed to understand the work and avoid private details that do not belong in a task tracker.",
+      "tags": ["respect", "data minimization", "privacy"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "guidance-start-small",
+      "category": "guidance",
+      "title": "Start with one next step",
+      "summary": "Choose a small action that will make progress easier to see.",
+      "detailedExplanation": "Write the action with a concrete verb, such as review, send, or schedule. Add a project and a realistic due date, then choose the priority that best reflects its current importance.",
+      "tags": ["getting started", "focus", "planning"],
+      "lastUpdated": "2026-12-31"
+    },
+    {
+      "id": "guidance-review-rhythm",
+      "category": "guidance",
+      "title": "Make a simple review rhythm",
+      "summary": "Check your tracker at a regular time and adjust it without over-planning.",
+      "detailedExplanation": "A short daily or weekly review can help you spot completed work, overdue items, and priorities that need attention. Move unfinished work to a realistic date instead of carrying it forward without a plan.",
+      "tags": ["review", "routine", "wellbeing"],
+      "lastUpdated": "2026-12-31"
+    }
+  ]
+}

@@ -21,3 +21,5 @@ lib/
 ```
 
 Tasks are stored in browser local storage through `SharedPreferences` on web and the platform preferences store on mobile. This starter does not connect to a remote backend.
+
+Awareness resources are bundled JSON grouped into Definitions, Rights, Responsibilities, and Guidance. Each resource has an ID, title, summary, detailed explanation, tags, and ISO date in `lastUpdated`. The schema contract is documented in `assets/data/awareness_resources.schema.json`.

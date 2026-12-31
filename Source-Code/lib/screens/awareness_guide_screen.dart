@@ -1,49 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
-class AwarenessGuideScreen extends StatelessWidget {
+import '../models/awareness_resource.dart';
+import '../services/awareness_resource_repository.dart';
+
+class AwarenessGuideScreen extends StatefulWidget {
   const AwarenessGuideScreen({super.key});
 
-  static const _guides = [
-    (
-      icon: Icons.flag_outlined,
-      title: 'Choose a clear priority',
-      body: 'Pick one meaningful outcome for today. A short, specific next step makes it easier to begin.',
-      color: Color(0xFFE7F0EA),
-    ),
-    (
-      icon: Icons.timer_outlined,
-      title: 'Make room for focus',
-      body: 'Group similar work together and leave a little breathing room between commitments.',
-      color: Color(0xFFEEF0FA),
-    ),
-    (
-      icon: Icons.visibility_outlined,
-      title: 'Keep tasks actionable',
-      body: 'Write tasks as a visible action. “Send the draft” is easier to act on than “project work.”',
-      color: Color(0xFFFFF0E4),
-    ),
-    (
-      icon: Icons.loop_rounded,
-      title: 'Review and reset',
-      body: 'At the end of the day, mark progress and move unfinished work to a realistic time.',
-      color: Color(0xFFE8F2F2),
-    ),
-  ];
+  @override
+  State<AwarenessGuideScreen> createState() => _AwarenessGuideScreenState();
+}
 
-  static const _definitions = [
-    (
-      title: 'Awareness tracker',
-      body: 'A simple place to record what you are working on, its current status, and what may need attention.',
-    ),
-    (
-      title: 'Tracker record',
-      body: 'One item in your tracker. In Trackiva, a record has a name, project, due date, priority, and status.',
-    ),
-    (
-      title: 'Status summary',
-      body: 'A snapshot of work that is to do, in progress, or completed, with progress grouped by project.',
-    ),
-  ];
+class _AwarenessGuideScreenState extends State<AwarenessGuideScreen> {
+  final _repository = AwarenessResourceRepository();
+  late Future<List<AwarenessResource>> _resources;
+
+  @override
+  void initState() {
+    super.initState();
+    _resources = _repository.loadResources();
+  }
+
+  void _retry() => setState(() => _resources = _repository.loadResources());
 
   @override
   Widget build(BuildContext context) {
@@ -51,56 +28,91 @@ class AwarenessGuideScreen extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(24, 24, 24, 36), children: [
       Text('Awareness Guide', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 5),
-      Text('Small, thoughtful habits can make your plans easier to follow.', style: TextStyle(color: colors.onSurfaceVariant)),
-      const SizedBox(height: 22),
-      Text('Key definitions', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 10),
-      LayoutBuilder(builder: (context, constraints) {
-        final columns = constraints.maxWidth > 760 ? 3 : 1;
-        final width = (constraints.maxWidth - (columns - 1) * 14) / columns;
-        return Wrap(spacing: 14, runSpacing: 14, children: _definitions.map((definition) => SizedBox(
-          width: width,
-          child: Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(definition.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 7),
-            Text(definition.body, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
-          ]))),
-        )).toList());
-      }),
+      Text('Definitions, rights, responsibilities, and practical guidance for using your tracker thoughtfully.',
+          style: TextStyle(color: colors.onSurfaceVariant)),
       const SizedBox(height: 20),
-      Card(
-        color: colors.primaryContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.lightbulb_outline_rounded, color: colors.onPrimaryContainer, size: 26),
-            const SizedBox(width: 16),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('A steadier way to work', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onPrimaryContainer, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Text('Use your tracker to create clarity, not pressure. Choose a manageable plan and adjust it as the day changes.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onPrimaryContainer, height: 1.5)),
-            ])),
-          ]),
-        ),
+      FutureBuilder<List<AwarenessResource>>(
+        future: _resources,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
+          }
+          if (snapshot.hasError) {
+            return Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Awareness resources could not be loaded.'),
+              const SizedBox(height: 8),
+              TextButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh), label: const Text('Try again')),
+            ])));
+          }
+
+          final resources = snapshot.data ?? const <AwarenessResource>[];
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: AwarenessResourceCategory.values.map((category) {
+            final categoryResources = resources.where((resource) => resource.category == category).toList();
+            return _ResourceCategorySection(category: category, resources: categoryResources);
+          }).toList());
+        },
       ),
-      const SizedBox(height: 18),
-      LayoutBuilder(builder: (context, constraints) {
-        final columns = constraints.maxWidth > 760 ? 2 : 1;
-        final width = (constraints.maxWidth - (columns - 1) * 14) / columns;
-        return Wrap(spacing: 14, runSpacing: 14, children: _guides.map((guide) => SizedBox(
-          width: width,
-          child: Card(child: Padding(padding: const EdgeInsets.all(20), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 43, height: 43, decoration: BoxDecoration(color: guide.color, borderRadius: BorderRadius.circular(13)), child: Icon(guide.icon, color: const Color(0xFF416B57))),
-            const SizedBox(width: 14),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(guide.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 7),
-              Text(guide.body, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5)),
-            ])),
-          ]))),
-        )).toList());
-      }),
     ]);
+  }
+}
+
+class _ResourceCategorySection extends StatelessWidget {
+  const _ResourceCategorySection({required this.category, required this.resources});
+  final AwarenessResourceCategory category;
+  final List<AwarenessResource> resources;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(_categoryIcon(category), size: 19, color: const Color(0xFF416B57)),
+            const SizedBox(width: 9),
+            Text(category.label, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(width: 8),
+            Text('${resources.length}', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          ]),
+          const SizedBox(height: 9),
+          if (resources.isEmpty)
+            const Card(child: Padding(padding: EdgeInsets.all(16), child: Text('No resources in this category yet.')))
+          else
+            ...resources.map((resource) => _ResourceCard(resource: resource)),
+        ]),
+      );
+
+  IconData _categoryIcon(AwarenessResourceCategory category) => switch (category) {
+        AwarenessResourceCategory.definitions => Icons.menu_book_outlined,
+        AwarenessResourceCategory.rights => Icons.verified_user_outlined,
+        AwarenessResourceCategory.responsibilities => Icons.assignment_turned_in_outlined,
+        AwarenessResourceCategory.guidance => Icons.lightbulb_outline_rounded,
+      };
+}
+
+class _ResourceCard extends StatelessWidget {
+  const _ResourceCard({required this.resource});
+  final AwarenessResource resource;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final updated = '${resource.lastUpdated.year}-${resource.lastUpdated.month.toString().padLeft(2, '0')}-${resource.lastUpdated.day.toString().padLeft(2, '0')}';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.fromLTRB(18, 16, 18, 6), child: Text(resource.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 12), child: Text(resource.summary, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.5))),
+        ExpansionTile(
+          title: const Text('Detailed explanation'),
+          childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+          children: [
+            Align(alignment: Alignment.centerLeft, child: Text(resource.detailedExplanation, style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.55))),
+            const SizedBox(height: 12),
+            Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 6, runSpacing: 4, children: resource.tags.map((tag) => Chip(label: Text(tag))).toList())),
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: Text('Last updated $updated', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant))),
+          ],
+        ),
+      ]),
+    );
   }
 }
