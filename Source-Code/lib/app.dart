@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'models/task.dart';
+import 'models/tracker_record.dart';
 import 'screens/awareness_guide_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/status_summary_screen.dart';
 import 'screens/tasks_screen.dart';
 import 'services/task_repository.dart';
+import 'services/tracker_record_repository.dart';
 import 'theme/app_theme.dart';
+import 'widgets/create_record_dialog.dart';
 import 'widgets/trackiva_brand.dart';
 
 const _destinations = [
@@ -25,7 +28,10 @@ class TrackivaApp extends StatefulWidget {
 
 class _TrackivaAppState extends State<TrackivaApp> {
   final _repository = TaskRepository();
+  final _recordRepository = TrackerRecordRepository();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   List<TrackivaTask> _tasks = [];
+  List<TrackerRecord> _records = [];
   bool _loading = true;
   int _selectedIndex = 0;
 
@@ -37,16 +43,33 @@ class _TrackivaAppState extends State<TrackivaApp> {
 
   Future<void> _load() async {
     final tasks = await _repository.loadTasks();
-    if (mounted) setState(() { _tasks = tasks; _loading = false; });
+    final records = await _recordRepository.loadRecords();
+    if (mounted) setState(() { _tasks = tasks; _records = records; _loading = false; });
   }
 
   Future<void> _saveTasks() => _repository.saveTasks(_tasks);
+
+  Future<void> _saveRecords() => _recordRepository.saveRecords(_records);
 
   void _selectDestination(int index) => setState(() => _selectedIndex = index);
 
   void _updateTask(TrackivaTask updated) {
     setState(() => _tasks = _tasks.map((task) => task.id == updated.id ? updated : task).toList());
     _saveTasks();
+  }
+
+  Future<void> _createRecord({bool firstRecord = false}) async {
+    final record = await showCreateRecordDialog(context);
+    if (record == null || !mounted) return;
+    setState(() {
+      _records = [record, ..._records];
+      if (firstRecord) _selectedIndex = 2;
+    });
+    await _saveRecords();
+    if (!mounted) return;
+    _messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Record "${record.title}" created')));
   }
 
   Future<void> _addTask({bool firstRecord = false}) async {
@@ -105,6 +128,7 @@ class _TrackivaAppState extends State<TrackivaApp> {
   Widget build(BuildContext context) => MaterialApp(
         title: 'Trackiva',
         debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messengerKey,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         home: LayoutBuilder(builder: (context, constraints) {
@@ -113,11 +137,17 @@ class _TrackivaAppState extends State<TrackivaApp> {
             DashboardScreen(
               tasks: _tasks,
               onStatusChanged: _updateTask,
-              onAddTask: () => _addTask(firstRecord: true),
+              onAddTask: () => _createRecord(firstRecord: true),
               onExploreDefinitions: () => _selectDestination(1),
             ),
             const AwarenessGuideScreen(),
-            TasksScreen(tasks: _tasks, onStatusChanged: _updateTask, onAddTask: () => _addTask()),
+            TasksScreen(
+              tasks: _tasks,
+              records: _records,
+              onStatusChanged: _updateTask,
+              onAddTask: () => _addTask(),
+              onAddRecord: () => _createRecord(),
+            ),
             StatusSummaryScreen(tasks: _tasks),
           ];
           final body = _loading
