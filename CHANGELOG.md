@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c55753a] - 2026-12-31 12:08:32 IST
+
+- **Progression**: `6d0786c` --> `c55753a`
+- **Old Commit Hash**: `6d0786c`
+- **New Commit Hash**: `c55753a`
+- **Timestamp (IST)**: `2026-12-31 12:08:32 IST`
+- **Commit Message**: `feat: Awarness Guide hub page created`
+
+### Progression Summary
+Added four selectable topic tabs for Definitions, Rights, Responsibilities, and Guidance.
+Kept resource summaries visible and detailed explanations, tags, and update dates expandable within each resource card.
+Preserved JSON-backed loading and category counts in the Awareness Guide hub.
+
+### Keylogger Report
+A keylogger log file was present at setup/keylogger/Windows/logs/ during this progression.
+Per repository audit guidance, its contents were not accessed.
+No comparison between that log and this commit is reported.
+
+---
+
 ## [fea5ce8] - 2026-12-31 12:05:53 IST
 
 - **Progression**: `7fac96d` --> `fea5ce8`
