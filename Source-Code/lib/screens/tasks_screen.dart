@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/task.dart';
 import '../models/tracker_record.dart';
+import '../widgets/record_card.dart';
 import '../widgets/task_tile.dart';
 
 class TasksScreen extends StatelessWidget {
@@ -23,6 +24,7 @@ class TasksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final sortedRecords = [...records]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return ListView(padding: const EdgeInsets.all(24), children: [
       LayoutBuilder(builder: (context, constraints) {
         final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -47,23 +49,60 @@ class TasksScreen extends StatelessWidget {
         }
         return Row(children: [Expanded(child: heading), actions]);
       }),
-      const SizedBox(height: 22),
-      if (records.isNotEmpty) ...[
+      const SizedBox(height: 24),
+      Row(children: [
         Text('Awareness records', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            child: Column(children: [
-              for (var index = 0; index < records.length; index++) ...[
-                if (index > 0) const Divider(height: 1),
-                _RecordTile(record: records[index]),
-              ],
-            ]),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: colors.secondaryContainer,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            '${records.length}',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: colors.onSecondaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
           ),
         ),
-        const SizedBox(height: 22),
-      ],
+      ]),
+      const SizedBox(height: 10),
+      if (records.isEmpty)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Center(
+              child: Column(children: [
+                Icon(Icons.inbox_outlined, size: 34, color: colors.onSurfaceVariant),
+                const SizedBox(height: 10),
+                Text('No tracker records yet', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(
+                  'Create your first record to see its status and updates here.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ]),
+            ),
+          ),
+        )
+      else
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 1000 ? 3 : constraints.maxWidth >= 660 ? 2 : 1;
+          const spacing = 14.0;
+          final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+          return Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            children: [
+              for (final record in sortedRecords)
+                SizedBox(width: width, child: TrackerRecordCard(record: record)),
+            ],
+          );
+        }),
+      const SizedBox(height: 26),
       Text('Tasks', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 10),
       Card(child: Padding(padding: const EdgeInsets.all(18), child: tasks.isEmpty
@@ -72,100 +111,3 @@ class TasksScreen extends StatelessWidget {
     ]);
   }
 }
-
-class _RecordTile extends StatelessWidget {
-  const _RecordTile({required this.record});
-
-  final TrackerRecord record;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final statusColor = switch (record.status) {
-      TrackerRecordStatus.notStarted => colors.outline,
-      TrackerRecordStatus.inProgress => const Color(0xFF4C6FB1),
-      TrackerRecordStatus.needsReview => const Color(0xFFC07A2B),
-      TrackerRecordStatus.completed => const Color(0xFF4E8A6B),
-    };
-    final noteCount = record.updateHistory.length;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Text(
-              record.title,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: .12),
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(
-              record.status.label,
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor),
-            ),
-          ),
-        ]),
-        if (record.description.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            record.description,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
-          ),
-        ],
-        const SizedBox(height: 7),
-        Wrap(spacing: 12, runSpacing: 4, children: [
-          _MetaLabel(icon: Icons.category_outlined, text: record.category),
-          _MetaLabel(icon: Icons.flag_outlined, text: record.priority.label),
-          _MetaLabel(icon: Icons.schedule_rounded, text: _formatDate(record.createdAt)),
-          if (noteCount > 0)
-            _MetaLabel(
-              icon: Icons.sticky_note_2_outlined,
-              text: '$noteCount ${noteCount == 1 ? 'note' : 'notes'}',
-            ),
-        ]),
-      ]),
-    );
-  }
-}
-
-class _MetaLabel extends StatelessWidget {
-  const _MetaLabel({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 14, color: color),
-      const SizedBox(width: 4),
-      Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color)),
-    ]);
-  }
-}
-
-String _formatDate(DateTime date) =>
-    '${_months[date.month]} ${date.day}, ${date.year}';
-
-const _months = [
-  '',
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
