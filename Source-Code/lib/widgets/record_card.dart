@@ -4,10 +4,11 @@ import '../models/tracker_record.dart';
 import 'record_badges.dart';
 
 class TrackerRecordCard extends StatelessWidget {
-  const TrackerRecordCard({super.key, required this.record, this.onTap});
+  const TrackerRecordCard({super.key, required this.record, this.onTap, this.onQuickUpdate});
 
   final TrackerRecord record;
   final VoidCallback? onTap;
+  final VoidCallback? onQuickUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +74,24 @@ class TrackerRecordCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
               ),
             ]),
+            if (onQuickUpdate != null) ...[
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: ValueKey('quick-update-${record.id}'),
+                  onPressed: onQuickUpdate,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(0, 34),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(Icons.edit_note_rounded, size: 17),
+                  label: const Text('Update status'),
+                ),
+              ),
+            ],
           ]),
         ),
       ),

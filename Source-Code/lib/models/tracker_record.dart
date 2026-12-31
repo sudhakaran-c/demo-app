@@ -99,6 +99,35 @@ class TrackerRecord {
     );
   }
 
+  TrackerRecord applyStatusUpdate({
+    required TrackerRecordStatus status,
+    String? progressNote,
+    DateTime? timestamp,
+  }) {
+    final time = timestamp ?? DateTime.now();
+    final trimmedNote = progressNote?.trim() ?? '';
+    final statusChanged = status != this.status;
+    if (!statusChanged && trimmedNote.isEmpty) return this;
+    var updated = this;
+    if (statusChanged) {
+      updated = updated
+          .addUpdateNote(
+            id: '$id-status-${time.microsecondsSinceEpoch}',
+            note: 'Status changed from ${this.status.label} to ${status.label}',
+            createdAt: time,
+          )
+          .copyWith(status: status);
+    }
+    if (trimmedNote.isNotEmpty) {
+      updated = updated.addUpdateNote(
+        id: '$id-progress-${time.microsecondsSinceEpoch}',
+        note: trimmedNote,
+        createdAt: time,
+      );
+    }
+    return updated;
+  }
+
   Map<String, Object?> toJson() => {
         'id': id,
         'title': title,

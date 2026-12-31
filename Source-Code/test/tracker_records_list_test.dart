@@ -8,6 +8,7 @@ import 'package:trackiva/screens/tasks_screen.dart';
 Widget _buildScreen(
   List<TrackerRecord> records, {
   ValueChanged<TrackerRecord>? onRecordSelected,
+  ValueChanged<TrackerRecord>? onQuickUpdate,
 }) =>
     MaterialApp(
       home: Scaffold(
@@ -18,6 +19,7 @@ Widget _buildScreen(
           onAddTask: () {},
           onAddRecord: () {},
           onRecordSelected: onRecordSelected ?? (_) {},
+          onQuickUpdate: onQuickUpdate ?? (_) {},
         ),
       ),
     );
@@ -103,6 +105,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(selected?.id, 'rec-2');
+  });
+
+  testWidgets('quick update button on a record card invokes the update callback', (tester) async {
+    _useLargeSurface(tester);
+    TrackerRecord? target;
+    await tester.pumpWidget(_buildScreen(_sampleRecords(), onQuickUpdate: (record) => target = record));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('quick-update-rec-2')));
+    await tester.pumpAndSettle();
+
+    expect(target?.id, 'rec-2');
   });
 
   testWidgets('search filters records by keyword across title, description, and notes', (tester) async {

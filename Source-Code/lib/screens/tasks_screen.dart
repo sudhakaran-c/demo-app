@@ -25,6 +25,7 @@ class TasksScreen extends StatefulWidget {
     required this.onAddTask,
     required this.onAddRecord,
     required this.onRecordSelected,
+    required this.onQuickUpdate,
   });
 
   final List<TrackivaTask> tasks;
@@ -33,6 +34,7 @@ class TasksScreen extends StatefulWidget {
   final VoidCallback onAddTask;
   final VoidCallback onAddRecord;
   final ValueChanged<TrackerRecord> onRecordSelected;
+  final ValueChanged<TrackerRecord> onQuickUpdate;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -174,6 +176,7 @@ class _TasksScreenState extends State<TasksScreen> {
                   child: TrackerRecordCard(
                     record: record,
                     onTap: () => widget.onRecordSelected(record),
+                    onQuickUpdate: () => widget.onQuickUpdate(record),
                   ),
                 ),
             ],

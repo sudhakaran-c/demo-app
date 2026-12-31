@@ -10,6 +10,7 @@ import 'services/task_repository.dart';
 import 'services/tracker_record_repository.dart';
 import 'theme/app_theme.dart';
 import 'widgets/create_record_dialog.dart';
+import 'widgets/quick_update_dialog.dart';
 import 'widgets/record_detail_dialog.dart';
 import 'widgets/trackiva_brand.dart';
 
@@ -92,6 +93,12 @@ class _TrackivaAppState extends State<TrackivaApp> {
       ..showSnackBar(SnackBar(content: Text('Record "${updated.title}" updated')));
   }
 
+  Future<void> _quickUpdateRecord(TrackerRecord record) async {
+    final updated = await showQuickUpdateRecordDialog(context, record: record);
+    if (updated == null || !mounted) return;
+    await _updateRecord(updated);
+  }
+
   Future<void> _addTask({bool firstRecord = false}) async {
     final titleController = TextEditingController();
     final projectController = TextEditingController(text: 'Website redesign');
@@ -168,6 +175,7 @@ class _TrackivaAppState extends State<TrackivaApp> {
               onAddTask: () => _addTask(),
               onAddRecord: () => _createRecord(),
               onRecordSelected: (record) => _openRecord(record),
+              onQuickUpdate: (record) => _quickUpdateRecord(record),
             ),
             StatusSummaryScreen(tasks: _tasks),
           ];
