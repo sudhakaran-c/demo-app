@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/task.dart';
 import '../models/tracker_record.dart';
+import '../widgets/export_summary_dialog.dart';
 import '../widgets/record_badges.dart';
 
 enum SummaryRange {
@@ -119,10 +120,27 @@ class _StatusSummaryScreenState extends State<StatusSummaryScreen> {
               selected: _range,
               onSelected: (range) => setState(() => _range = range),
             );
+            final exportButton = OutlinedButton.icon(
+              key: const ValueKey('export-summary-button'),
+              onPressed: () => showExportSummaryDialog(
+                context,
+                records: records,
+                rangeLabel: _range.label,
+                generatedAt: now,
+              ),
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: const Text('Export Summary'),
+            );
             if (constraints.maxWidth < 620) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [heading, const SizedBox(height: 14), rangeFilter],
+                children: [
+                  heading,
+                  const SizedBox(height: 14),
+                  exportButton,
+                  const SizedBox(height: 10),
+                  rangeFilter,
+                ],
               );
             }
             return Row(
@@ -130,7 +148,14 @@ class _StatusSummaryScreenState extends State<StatusSummaryScreen> {
               children: [
                 Expanded(child: heading),
                 const SizedBox(width: 16),
-                rangeFilter,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    exportButton,
+                    const SizedBox(height: 10),
+                    rangeFilter,
+                  ],
+                ),
               ],
             );
           },
