@@ -48,6 +48,10 @@ class _AwarenessGuideScreenState extends State<AwarenessGuideScreen> {
 
           final resources = snapshot.data ?? const <AwarenessResource>[];
           final categoryResources = resources.where((resource) => resource.category == _selectedCategory).toList();
+          final rights = resources.where((resource) => resource.category == AwarenessResourceCategory.rights).toList();
+          final responsibilities = resources.where((resource) => resource.category == AwarenessResourceCategory.responsibilities).toList();
+          final showComparison = _selectedCategory == AwarenessResourceCategory.rights ||
+              _selectedCategory == AwarenessResourceCategory.responsibilities;
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Browse by topic', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
@@ -60,12 +64,91 @@ class _AwarenessGuideScreenState extends State<AwarenessGuideScreen> {
               );
             }).toList()),
             const SizedBox(height: 18),
-            _ResourceCategorySection(category: _selectedCategory, resources: categoryResources),
+            if (showComparison)
+              _RightsResponsibilitiesComparison(rights: rights, responsibilities: responsibilities)
+            else
+              _ResourceCategorySection(category: _selectedCategory, resources: categoryResources),
           ]);
         },
       ),
     ]);
   }
+}
+
+class _RightsResponsibilitiesComparison extends StatelessWidget {
+  const _RightsResponsibilitiesComparison({required this.rights, required this.responsibilities});
+  final List<AwarenessResource> rights;
+  final List<AwarenessResource> responsibilities;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Rights & Responsibilities', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 5),
+        Text('What you can expect from the tracker, and how to use it thoughtfully.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 14),
+        LayoutBuilder(builder: (context, constraints) {
+          final rightsPanel = _ComparisonPanel(
+            badge: 'YOUR RIGHTS',
+            resources: rights,
+            tint: const Color(0xFFE7F0EA),
+            badgeColor: const Color(0xFF315B48),
+            icon: Icons.verified_user_outlined,
+          );
+          final responsibilitiesPanel = _ComparisonPanel(
+            badge: 'YOUR RESPONSIBILITIES',
+            resources: responsibilities,
+            tint: const Color(0xFFFFF0E4),
+            badgeColor: const Color(0xFF8A5A1E),
+            icon: Icons.assignment_turned_in_outlined,
+          );
+          if (constraints.maxWidth < 720) {
+            return Column(children: [rightsPanel, const SizedBox(height: 12), responsibilitiesPanel]);
+          }
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: rightsPanel),
+            const SizedBox(width: 14),
+            Expanded(child: responsibilitiesPanel),
+          ]);
+        }),
+      ]);
+}
+
+class _ComparisonPanel extends StatelessWidget {
+  const _ComparisonPanel({required this.badge, required this.resources, required this.tint, required this.badgeColor, required this.icon});
+  final String badge;
+  final List<AwarenessResource> resources;
+  final Color tint;
+  final Color badgeColor;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(icon, size: 19, color: badgeColor),
+              const SizedBox(width: 9),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(99)),
+                child: Text(badge, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: badgeColor, fontWeight: FontWeight.w800, letterSpacing: .4)),
+              ),
+            ]),
+            const SizedBox(height: 15),
+            for (final resource in resources)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(padding: const EdgeInsets.only(top: 5), child: Icon(Icons.circle, size: 7, color: badgeColor)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('${resource.title}: ${resource.summary}', style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.45))),
+                ]),
+              ),
+          ]),
+        ),
+      );
 }
 
 class _ResourceCategorySection extends StatelessWidget {
