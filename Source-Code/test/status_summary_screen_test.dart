@@ -1,0 +1,232 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:trackiva/models/tracker_record.dart';
+import 'package:trackiva/screens/status_summary_screen.dart';
+
+TrackerRecord _record({
+  required String id,
+  required String title,
+  required String category,
+  required TrackerRecordStatus status,
+  required DateTime updatedAt,
+  bool isArchived = false,
+}) => TrackerRecord(
+  id: id,
+  title: title,
+  category: category,
+  description: 'Description',
+  status: status,
+  priority: TrackerRecordPriority.medium,
+  createdAt: DateTime(2026, 12, 20),
+  updatedAt: updatedAt,
+  isArchived: isArchived,
+);
+
+void _useLargeSurface(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1200, 1800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+void main() {
+  testWidgets(
+    'Status Summary aggregates record totals, statuses, progress, and recents',
+    (tester) async {
+      _useLargeSurface(tester);
+      final records = [
+        _record(
+          id: 'rec-1',
+          title: 'Review access checklist',
+          category: 'Rights',
+          status: TrackerRecordStatus.inProgress,
+          updatedAt: DateTime(2026, 12, 31),
+        ),
+        _record(
+          id: 'rec-2',
+          title: 'Update privacy guidance',
+          category: 'Guidance',
+          status: TrackerRecordStatus.completed,
+          updatedAt: DateTime(2026, 12, 30),
+        ),
+        _record(
+          id: 'rec-3',
+          title: 'Outline training notes',
+          category: 'Definitions',
+          status: TrackerRecordStatus.notStarted,
+          updatedAt: DateTime(2026, 12, 29),
+        ),
+        _record(
+          id: 'rec-4',
+          title: 'Archive old notes',
+          category: 'Definitions',
+          status: TrackerRecordStatus.completed,
+          updatedAt: DateTime(2026, 12, 28),
+          isArchived: true,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: StatusSummaryScreen(records: records)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Status Summary'), findsOneWidget);
+      expect(find.text('Total records'), findsOneWidget);
+      final totalCard = find.byKey(const ValueKey('status-summary-total'));
+      expect(
+        find.descendant(of: totalCard, matching: find.text('4')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: totalCard, matching: find.text('3 active')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: totalCard, matching: find.text('1 archived')),
+        findsOneWidget,
+      );
+
+      expect(find.text('Records by status'), findsOneWidget);
+      final notStartedCard = find.byKey(
+        const ValueKey('status-summary-status-notStarted'),
+      );
+      final inProgressCard = find.byKey(
+        const ValueKey('status-summary-status-inProgress'),
+      );
+      final needsReviewCard = find.byKey(
+        const ValueKey('status-summary-status-needsReview'),
+      );
+      final completedCard = find.byKey(
+        const ValueKey('status-summary-status-completed'),
+      );
+      expect(
+        find.descendant(of: notStartedCard, matching: find.text('Not Started')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: notStartedCard, matching: find.text('1')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: inProgressCard, matching: find.text('In Progress')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: inProgressCard, matching: find.text('1')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: needsReviewCard,
+          matching: find.text('Needs Review'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: needsReviewCard, matching: find.text('0')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: completedCard, matching: find.text('Completed')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: completedCard, matching: find.text('2')),
+        findsOneWidget,
+      );
+
+      final progressCard = find.byKey(
+        const ValueKey('status-summary-overall-progress'),
+      );
+      expect(
+        find.descendant(of: progressCard, matching: find.text('50%')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: progressCard,
+          matching: find.text('2 of 4 records completed'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: progressCard,
+          matching: find.byType(LinearProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+
+      expect(find.text('Recently updated'), findsOneWidget);
+      for (final title in [
+        'Review access checklist',
+        'Update privacy guidance',
+        'Outline training notes',
+        'Archive old notes',
+      ]) {
+        expect(find.text(title), findsOneWidget);
+      }
+
+      final firstY = tester
+          .getTopLeft(find.byKey(const ValueKey('recent-record-rec-1')))
+          .dy;
+      final secondY = tester
+          .getTopLeft(find.byKey(const ValueKey('recent-record-rec-2')))
+          .dy;
+      final thirdY = tester
+          .getTopLeft(find.byKey(const ValueKey('recent-record-rec-3')))
+          .dy;
+      final fourthY = tester
+          .getTopLeft(find.byKey(const ValueKey('recent-record-rec-4')))
+          .dy;
+      expect(firstY, lessThan(secondY));
+      expect(secondY, lessThan(thirdY));
+      expect(thirdY, lessThan(fourthY));
+    },
+  );
+
+  testWidgets('Status Summary shows zero metrics when there are no records', (
+    tester,
+  ) async {
+    _useLargeSurface(tester);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: StatusSummaryScreen(records: [])),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final totalCard = find.byKey(const ValueKey('status-summary-total'));
+    expect(
+      find.descendant(of: totalCard, matching: find.text('0')),
+      findsOneWidget,
+    );
+    for (final status in TrackerRecordStatus.values) {
+      final card = find.byKey(ValueKey('status-summary-status-${status.name}'));
+      expect(
+        find.descendant(of: card, matching: find.text('0')),
+        findsOneWidget,
+      );
+    }
+
+    final progressCard = find.byKey(
+      const ValueKey('status-summary-overall-progress'),
+    );
+    expect(
+      find.descendant(of: progressCard, matching: find.text('0%')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: progressCard,
+        matching: find.text('0 of 0 records completed'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('No recently updated records yet.'), findsOneWidget);
+  });
+}

@@ -250,7 +250,7 @@ class _TrackivaAppState extends State<TrackivaApp> {
             onRecordSelected: (record) => _openRecord(record),
             onQuickUpdate: (record) => _quickUpdateRecord(record),
           ),
-          StatusSummaryScreen(tasks: _tasks),
+          StatusSummaryScreen(records: _records, tasks: _tasks),
         ];
         final body = _loading
             ? const Center(child: CircularProgressIndicator())
