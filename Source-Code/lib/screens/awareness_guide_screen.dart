@@ -13,6 +13,7 @@ class AwarenessGuideScreen extends StatefulWidget {
 class _AwarenessGuideScreenState extends State<AwarenessGuideScreen> {
   final _repository = AwarenessResourceRepository();
   late Future<List<AwarenessResource>> _resources;
+  AwarenessResourceCategory _selectedCategory = AwarenessResourceCategory.definitions;
 
   @override
   void initState() {
@@ -46,10 +47,21 @@ class _AwarenessGuideScreenState extends State<AwarenessGuideScreen> {
           }
 
           final resources = snapshot.data ?? const <AwarenessResource>[];
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: AwarenessResourceCategory.values.map((category) {
-            final categoryResources = resources.where((resource) => resource.category == category).toList();
-            return _ResourceCategorySection(category: category, resources: categoryResources);
-          }).toList());
+          final categoryResources = resources.where((resource) => resource.category == _selectedCategory).toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Browse by topic', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: AwarenessResourceCategory.values.map((category) {
+              final count = resources.where((resource) => resource.category == category).length;
+              return ChoiceChip(
+                label: Text('${category.label} ($count)'),
+                selected: category == _selectedCategory,
+                onSelected: (_) => setState(() => _selectedCategory = category),
+              );
+            }).toList()),
+            const SizedBox(height: 18),
+            _ResourceCategorySection(category: _selectedCategory, resources: categoryResources),
+          ]);
         },
       ),
     ]);
